@@ -287,3 +287,8 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(self.bot._slot_check["kind"],"sell")
         self.assertEqual(self.bot._slot_check["expected"],"Lillia")
         self.assertEqual(self.bot._run_input.call_args.args[0][0],"click")
+
+    def test_joined_vietnamese_reroll_label(self):
+        from coach.autoplay import ROLL_LABELS
+        line=dict(text="Doilai",box=[.151,.943,.034,.024])
+        self.assertIsNotNone(self.bot._find_button([line],ROLL_LABELS))

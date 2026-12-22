@@ -52,7 +52,7 @@ DEFAULT_BOARD_TARGETS: List[Tuple[float, float]] = [
     (x, .535) for x in (.465, .530, .400, .595, .335, .660, .270)
 ]
 XP_LABELS = ("mua xp", "mua kinh nghiem")
-ROLL_LABELS = ("doi lai", "lam moi", "doi moi")
+ROLL_LABELS = ("doi lai", "lam moi", "doi moi", "doilai", "lammoi", "doimoi")
 CAROUSEL_CLICKS: List[Tuple[float, float]] = [(0.5, 0.5), (0.45, 0.55), (0.55, 0.55)]
 # Bottom "Chọn Một" 3-card item picker card centers.
 
