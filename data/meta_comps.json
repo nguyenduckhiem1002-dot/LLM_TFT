@@ -1,0 +1,272 @@
+[
+  {
+    "patch": "19.2b",
+    "name": "Classical Thresh",
+    "tier": "S",
+    "playstyle": "Fast 8",
+    "units": ["Thresh", "Jhin", "Vladimir", "Mel", "Smeech", "Galio", "K'Sante", "Lucian", "Nasus"],
+    "carry": "Jhin",
+    "alt_carries": ["Thresh", "Vladimir", "Mel"],
+    "three_star": [],
+    "front": ["Thresh", "Galio", "K'Sante", "Nasus", "Smeech"],
+    "traits": ["Classical", "Jazz", "Arcanist", "Bodyguard", "Encore", "Frontman", "Heartsteel", "R&B"],
+    "core_items": {
+      "Thresh": ["Gargoyle Stoneplate", "Spirit Visage", "Spirit Visage"],
+      "Jhin": ["Infinity Edge", "Last Whisper", "Slayer Emblem"],
+      "Vladimir": ["Blue Buff", "Morellonomicon", "Slayer Emblem"],
+      "Mel": ["Red Buff", "Spear of Shojin", "Void Staff"]
+    }
+  },
+  {
+    "patch": "19.2b",
+    "name": "Juggernaut Ashe",
+    "tier": "S",
+    "playstyle": "lvl 6",
+    "units": ["Ashe", "Annie", "Lulu", "Taric", "Yorick", "Zac", "Syndra", "Ziggs"],
+    "carry": "Ashe",
+    "alt_carries": ["Annie", "Lulu", "Taric"],
+    "three_star": ["Ashe", "Annie", "Lulu", "Taric"],
+    "front": ["Taric", "Yorick", "Zac", "Annie"],
+    "traits": ["Juggernaut", "Beach Pop", "Arcanist", "Choreographer", "Hyperpop", "Swiftstriker"],
+    "core_items": {
+      "Ashe": ["Deathblade", "Infinity Edge", "Last Whisper"],
+      "Annie": ["Crownguard", "Gargoyle Stoneplate", "Gargoyle Stoneplate"],
+      "Lulu": ["Archangel's Staff", "Blue Buff", "Spear of Shojin"],
+      "Taric": ["Gargoyle Stoneplate", "Spirit Visage", "Warmog's Armor"]
+    }
+  },
+  {
+    "patch": "19.2b",
+    "name": "Renegade Qiyana",
+    "tier": "S",
+    "playstyle": "lvl 6",
+    "units": ["Qiyana", "Evelynn", "Gragas", "Ekko", "Graves", "K'Sante", "Kennen"],
+    "carry": "Qiyana",
+    "alt_carries": ["Evelynn", "Gragas", "Ekko"],
+    "three_star": ["Qiyana", "Evelynn", "Gragas", "Ekko"],
+    "front": ["Ekko", "Gragas", "K'Sante", "Evelynn", "Qiyana", "Kennen"],
+    "traits": ["K/DA", "Renegade", "True Damage", "Bodyguard", "Juggernaut", "Heartsteel"],
+    "core_items": {
+      "Qiyana": ["Edge of Night", "Hand Of Justice", "Infinity Edge"],
+      "Evelynn": ["Nashor's Tooth", "Rabadon's Deathcap", "Striker's Flail"],
+      "Gragas": ["Evenshroud", "Ionic Spark", "Sunfire Cape"],
+      "Ekko": ["Evenshroud", "Ionic Spark", "Sunfire Cape"]
+    }
+  },
+  {
+    "patch": "19.2b",
+    "name": "Swiftstriker Kayle",
+    "tier": "S",
+    "playstyle": "Fast 8",
+    "units": ["Kayle", "Yorick", "Mel", "Locke", "Smeech", "Bard", "Galio", "Swain", "Olaf"],
+    "carry": "Kayle",
+    "alt_carries": ["Yorick", "Mel", "Locke"],
+    "three_star": [],
+    "front": ["Yorick", "Galio", "Swain", "Olaf", "Smeech"],
+    "traits": ["Jazz", "Swiftstriker", "Pentakill", "Rock", "Arcanist", "Frontman", "Juggernaut", "R&B"],
+    "core_items": {
+      "Kayle": ["Guinsoo's Rageblade", "Jeweled Gauntlet", "Striker's Flail"],
+      "Yorick": ["Gargoyle Stoneplate", "Spirit Visage", "Warmog's Armor"],
+      "Mel": ["Morellonomicon", "Spear of Shojin", "Void Staff"],
+      "Locke": ["Edge of Night", "Hand Of Justice", "Jeweled Gauntlet"]
+    }
+  },
+  {
+    "patch": "19.2b",
+    "name": "Trickshot Draven",
+    "tier": "S",
+    "playstyle": "lvl 7",
+    "units": ["Draven", "Braum", "Kai'Sa", "Swain", "Vayne", "Illaoi", "Olaf"],
+    "carry": "Draven",
+    "alt_carries": ["Braum", "Kai'Sa", "Swain"],
+    "three_star": ["Draven", "Braum", "Kai'Sa", "Swain"],
+    "front": ["Braum", "Swain", "Illaoi", "Olaf"],
+    "traits": ["Illbeats", "Trickshot", "K/DA", "Rock", "Frontman", "Juggernaut"],
+    "core_items": {
+      "Draven": ["Infinity Edge", "Spear of Shojin", "Striker's Flail"],
+      "Braum": ["Crownguard", "Gargoyle Stoneplate", "Spirit Visage"],
+      "Kai'Sa": ["Guinsoo's Rageblade", "Kraken's Fury", "Last Whisper"],
+      "Swain": ["Gargoyle Stoneplate", "Protector's Vow", "Warmog's Armor"]
+    }
+  },
+  {
+    "patch": "19.2b",
+    "name": "Pentakill Mordekaiser",
+    "tier": "A",
+    "playstyle": "Fast 9",
+    "units": ["Mordekaiser", "Garen", "Yorick", "Mel", "Nidalee", "Rell", "Viego", "Karthus", "Olaf"],
+    "carry": "Mordekaiser",
+    "alt_carries": ["Garen", "Yorick", "Mel"],
+    "three_star": [],
+    "front": ["Mordekaiser", "Garen", "Yorick", "Rell", "Olaf"],
+    "traits": ["R&B", "Pentakill", "Choreographer", "Arcanist", "Juggernaut", "Beat Master", "Mariachi", "Synthwave"],
+    "core_items": {
+      "Mordekaiser": ["Edge of Night", "Guinsoo's Rageblade", "Slayer Emblem"],
+      "Garen": ["Gargoyle Stoneplate", "Sterak's Gage", "Warmog's Armor"],
+      "Yorick": ["Gargoyle Stoneplate", "Spirit Visage", "Warmog's Armor"],
+      "Mel": ["Blue Buff", "Morellonomicon", "Void Staff"]
+    }
+  },
+  {
+    "patch": "19.2b",
+    "name": "Jazz Jinx",
+    "tier": "A",
+    "playstyle": "Fast 8",
+    "units": ["Jinx", "Shyvana", "Yuumi", "Mel", "Smeech", "Braum", "Galio", "Annie", "Lucian"],
+    "carry": "Jinx",
+    "alt_carries": ["Shyvana", "Yuumi", "Mel"],
+    "three_star": [],
+    "front": ["Shyvana", "Braum", "Galio", "Smeech"],
+    "traits": ["Jazz", "Ionic Spark", "Arcanist", "Encore", "Frontman", "Hitmaker", "Illbeats", "Juggernaut", "R&B"],
+    "core_items": {
+      "Jinx": ["Guinsoo's Rageblade", "Infinity Edge", "Slayer Emblem"],
+      "Shyvana": ["Gargoyle Stoneplate", "Spirit Visage", "Warmog's Armor"],
+      "Yuumi": ["Jeweled Gauntlet", "Spear of Shojin", "Striker's Flail"],
+      "Mel": ["Morellonomicon", "Spear of Shojin", "Void Staff"]
+    }
+  },
+  {
+    "patch": "19.2b",
+    "name": "Slayer Viego",
+    "tier": "A",
+    "playstyle": "lvl 7",
+    "units": ["Viego", "Amumu", "Briar", "Yasuo", "Yone", "Camille", "Kayn"],
+    "carry": "Viego",
+    "alt_carries": ["Amumu", "Briar", "Yasuo"],
+    "three_star": ["Viego", "Amumu", "Briar"],
+    "front": ["Amumu", "Briar", "Viego", "Yone", "Camille"],
+    "traits": ["Slayer", "Heartsteel", "Emo"],
+    "core_items": {
+      "Viego": ["Deathblade", "Infinity Edge", "Striker's Flail"],
+      "Amumu": ["Crownguard", "Gargoyle Stoneplate", "Spirit Visage"],
+      "Briar": ["Deathblade", "Sterak's Gage", "Titan's Resolve"],
+      "Yasuo": ["Hand Of Justice", "Infinity Edge", "Last Whisper"]
+    }
+  },
+  {
+    "patch": "19.2b",
+    "name": "Bodyguard Jax",
+    "tier": "A",
+    "playstyle": "lvl 6",
+    "units": ["Jax", "Seraphine", "Nasus", "Lillia", "Vi", "Leona", "K'Sante", "Kennen"],
+    "carry": "Jax",
+    "alt_carries": ["Seraphine", "Nasus", "Lillia"],
+    "three_star": ["Jax", "Seraphine", "Nasus", "Lillia"],
+    "front": ["Jax", "Nasus", "Leona", "K'Sante", "Lillia"],
+    "traits": ["Bodyguard", "EDM", "K/DA", "Heartsteel", "Superstar"],
+    "core_items": {
+      "Jax": ["Bloodthirster", "Spear of Shojin", "Titan's Resolve"],
+      "Seraphine": ["Morellonomicon", "Spear of Shojin", "Void Staff"],
+      "Nasus": ["Crownguard", "Spirit Visage", "Warmog's Armor"],
+      "Lillia": ["Needlessly Large Rod"]
+    }
+  },
+  {
+    "patch": "19.2b",
+    "name": "Jazz Ahri",
+    "tier": "A",
+    "playstyle": "Fast 8",
+    "units": ["Ahri", "Garen", "Yuumi", "Leona", "Smeech", "Galio", "K'Sante", "Illaoi", "Lucian"],
+    "carry": "Ahri",
+    "alt_carries": ["Garen", "Yuumi", "Leona"],
+    "three_star": [],
+    "front": ["Garen", "Leona", "Galio", "K'Sante", "Illaoi"],
+    "traits": ["Jazz", "K/DA", "Bodyguard", "Choreographer", "Encore", "Frontman", "Illbeats", "Heartsteel", "Synthwave"],
+    "core_items": {
+      "Ahri": ["Jeweled Gauntlet", "Slayer Emblem", "Spear of Shojin"],
+      "Garen": ["Gargoyle Stoneplate", "Sterak's Gage", "Sterak's Gage"],
+      "Yuumi": ["Morellonomicon", "Slayer Emblem", "Void Staff"],
+      "Leona": ["Crownguard", "Gargoyle Stoneplate", "Spirit Visage"]
+    }
+  },
+  {
+    "patch": "19.2b",
+    "name": "Prodigy Malzahar",
+    "tier": "A",
+    "playstyle": "lvl 7",
+    "units": ["Malzahar", "Amumu", "Alune", "Ekko", "Braum", "Lux", "Neeko"],
+    "carry": "Malzahar",
+    "alt_carries": ["Amumu", "Alune", "Ekko"],
+    "three_star": ["Malzahar", "Amumu", "Ekko"],
+    "front": ["Amumu", "Ekko", "Braum", "Neeko"],
+    "traits": ["Prodigy", "Juggernaut", "Heartsteel", "Composer", "Emo"],
+    "core_items": {
+      "Malzahar": ["Jeweled Gauntlet", "Rabadon's Deathcap", "Striker's Flail"],
+      "Amumu": ["Gargoyle Stoneplate", "Spirit Visage", "Prodigy Emblem"],
+      "Alune": ["Jeweled Gauntlet", "Morellonomicon", "Void Staff"],
+      "Ekko": ["Gargoyle Stoneplate", "Protector's Vow", "Spirit Visage"]
+    }
+  },
+  {
+    "patch": "19.2b",
+    "name": "Trickshot Vayne",
+    "tier": "A",
+    "playstyle": "Fast 8",
+    "units": ["Vayne", "Zac", "Yorick", "Twisted Fate", "Pyke", "Braum", "Draven", "Gnar", "Olaf"],
+    "carry": "Vayne",
+    "alt_carries": ["Zac", "Yorick", "Twisted Fate"],
+    "three_star": [],
+    "front": ["Zac", "Yorick", "Braum", "Gnar", "Olaf"],
+    "traits": ["Trickshot", "Juggernaut", "Pentakill", "Rock", "Illbeats", "Tango"],
+    "core_items": {
+      "Vayne": ["Guinsoo's Rageblade", "Kraken's Fury", "Kraken's Fury"],
+      "Zac": ["Gargoyle Stoneplate", "Spirit Visage", "Warmog's Armor"],
+      "Yorick": ["Gargoyle Stoneplate", "Spirit Visage", "Warmog's Armor"],
+      "Twisted Fate": ["Guinsoo's Rageblade", "Hextech Gunblade", "Jeweled Gauntlet"]
+    }
+  },
+  {
+    "patch": "19.2b",
+    "name": "Juggernaut Vayne",
+    "tier": "A",
+    "playstyle": "Fast 8",
+    "units": ["Vayne", "Zac", "Graves", "Pyke", "Twisted Fate", "Yorick", "Gnar", "Olaf", "Taric"],
+    "carry": "Vayne",
+    "alt_carries": ["Zac", "Graves", "Pyke"],
+    "three_star": [],
+    "front": ["Zac", "Yorick", "Taric", "Gnar", "Olaf"],
+    "traits": ["Juggernaut", "Trickshot", "Beach Pop", "Pentakill", "Rock", "Renegade", "Tango"],
+    "core_items": {
+      "Vayne": ["Guinsoo's Rageblade", "Kraken's Fury", "Last Whisper"],
+      "Zac": ["Gargoyle Stoneplate", "Spirit Visage", "Warmog's Armor"],
+      "Graves": ["Hand Of Justice", "Sterak's Gage", "Striker's Flail"],
+      "Pyke": ["Edge of Night", "Hand Of Justice", "Sterak's Gage"]
+    }
+  },
+  {
+    "patch": "19.2b",
+    "name": "Ionic Spark Jinx",
+    "tier": "A",
+    "playstyle": "Fast 9",
+    "units": ["Jinx", "Shyvana", "Gwen", "Aurora", "Miss Fortune", "Leona", "Tibbers", "Annie", "Elise"],
+    "carry": "Jinx",
+    "alt_carries": ["Shyvana", "Gwen", "Aurora"],
+    "three_star": [],
+    "front": ["Shyvana", "Leona", "Tibbers", "Elise", "Gwen"],
+    "traits": ["Ionic Spark", "Bodyguard", "Frontman", "Hitmaker", "8-Bit", "Melodic Heart"],
+    "core_items": {
+      "Jinx": ["Guinsoo's Rageblade", "Infinity Edge", "Striker's Flail"],
+      "Shyvana": ["Gargoyle Stoneplate", "Spirit Visage", "Spirit Visage"],
+      "Gwen": ["Hand Of Justice", "Jeweled Gauntlet", "Striker's Flail"],
+      "Aurora": ["Red Buff", "Spear of Shojin", "Void Staff"]
+    }
+  },
+  {
+    "patch": "19.2b",
+    "name": "Choreographer Ahri Garen",
+    "tier": "A",
+    "playstyle": "Fast 8",
+    "units": ["Ahri", "Garen", "Alune", "Leona", "Yone", "K'Sante", "Malzahar", "Viego"],
+    "carry": "Ahri",
+    "alt_carries": ["Garen", "Alune", "Leona"],
+    "three_star": [],
+    "front": ["Garen", "Leona", "K'Sante", "Yone", "Viego"],
+    "traits": ["Choreographer", "Heartsteel", "K/DA", "Bodyguard", "Manager", "Prodigy", "Slayer", "Composer", "Synthwave"],
+    "core_items": {
+      "Ahri": ["Jeweled Gauntlet", "Spear of Shojin", "Striker's Flail"],
+      "Garen": ["Gargoyle Stoneplate", "Sterak's Gage", "Sterak's Gage"],
+      "Alune": ["Blue Buff", "Morellonomicon", "Void Staff"],
+      "Leona": ["Gargoyle Stoneplate", "Steadfast Heart", "Warmog's Armor"]
+    }
+  }
+]

@@ -253,3 +253,7 @@ Using automation in online matches may break the game's Terms of Service. Use th
 ## License
 
 The model weights are released under **Apache-2.0**, the same licence as the base model Qwen3-0.6B (see `LICENSE`).
+
+## macOS Coach
+
+[Xem hướng dẫn cài đặt, OCR và đánh giá từng vòng](SETUP.md).

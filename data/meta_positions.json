@@ -1,0 +1,1338 @@
+{
+ "source": "https://www.metatft.com/comps",
+ "set": "TFTSet19",
+ "teams": {
+  "Classical Thresh": {
+   "cluster": "431004",
+   "updated": 1797912844122,
+   "cells": {
+    "Lucian": 1,
+    "Mel": 5,
+    "Smeech": 6,
+    "Jhin": 7,
+    "K'Sante": 10,
+    "Vladimir": 11,
+    "Galio": 12,
+    "Nasus": 24,
+    "Thresh": 25
+   },
+   "samples": {
+    "Lucian": 169763,
+    "Mel": 89935,
+    "Smeech": 26087,
+    "Jhin": 285175,
+    "K'Sante": 63750,
+    "Vladimir": 183136,
+    "Galio": 77923,
+    "Nasus": 71088,
+    "Thresh": 337585
+   }
+  },
+  "Juggernaut Ashe": {
+   "cluster": "431000",
+   "updated": 1797912814926,
+   "cells": {
+    "Ashe": 1,
+    "Lulu": 2,
+    "Ziggs": 7,
+    "Syndra": 8,
+    "Zac": 10,
+    "Yorick": 15,
+    "Taric": 16,
+    "Annie": 25
+   },
+   "samples": {
+    "Ashe": 272137,
+    "Lulu": 256982,
+    "Ziggs": 174098,
+    "Syndra": 210249,
+    "Zac": 22606,
+    "Yorick": 18624,
+    "Taric": 167522,
+    "Annie": 246806
+   }
+  },
+  "Renegade Qiyana": {
+   "cluster": "431010",
+   "updated": 1797912852016,
+   "cells": {
+    "Graves": 15,
+    "Qiyana": 22,
+    "Gragas": 23,
+    "K'Sante": 24,
+    "Evelynn": 25,
+    "Kennen": 26,
+    "Ekko": 27
+   },
+   "samples": {
+    "Graves": 82206,
+    "Qiyana": 261382,
+    "Gragas": 244488,
+    "K'Sante": 145111,
+    "Evelynn": 194408,
+    "Kennen": 139680,
+    "Ekko": 128659
+   }
+  },
+  "Swiftstriker Kayle": {
+   "cluster": "431007",
+   "updated": 1797912847282,
+   "cells": {
+    "Kayle": 1,
+    "Mel": 2,
+    "Bard": 7,
+    "Smeech": 14,
+    "Olaf": 22,
+    "Galio": 23,
+    "Swain": 24,
+    "Yorick": 25,
+    "Locke": 26
+   },
+   "samples": {
+    "Kayle": 321801,
+    "Mel": 132150,
+    "Bard": 170992,
+    "Smeech": 17667,
+    "Olaf": 85017,
+    "Galio": 87334,
+    "Swain": 96710,
+    "Yorick": 212094,
+    "Locke": 124317
+   }
+  },
+  "Trickshot Draven": {
+   "cluster": "431022",
+   "updated": 1797912864750,
+   "cells": {
+    "Vayne": 1,
+    "Kai'Sa": 6,
+    "Draven": 7,
+    "Olaf": 23,
+    "Swain": 24,
+    "Illaoi": 25,
+    "Braum": 26
+   },
+   "samples": {
+    "Vayne": 145625,
+    "Kai'Sa": 135330,
+    "Draven": 171505,
+    "Olaf": 104524,
+    "Swain": 108644,
+    "Illaoi": 121482,
+    "Braum": 165028
+   }
+  },
+  "Pentakill Mordekaiser": {
+   "cluster": "431001",
+   "updated": 1797912842530,
+   "cells": {
+    "Nidalee": 1,
+    "Karthus": 2,
+    "Mel": 7,
+    "Mordekaiser": 14,
+    "Viego": 23,
+    "Rell": 24,
+    "Yorick": 25,
+    "Garen": 26,
+    "Olaf": 27
+   },
+   "samples": {
+    "Nidalee": 36430,
+    "Karthus": 54987,
+    "Mel": 67492,
+    "Mordekaiser": 86401,
+    "Viego": 29758,
+    "Rell": 19576,
+    "Yorick": 79408,
+    "Garen": 54944,
+    "Olaf": 35037
+   }
+  },
+  "Jazz Jinx": {
+   "cluster": "431014",
+   "updated": 1797912858434,
+   "cells": {
+    "Lucian": 1,
+    "Mel": 3,
+    "Yuumi": 6,
+    "Jinx": 7,
+    "Smeech": 14,
+    "Annie": 23,
+    "Galio": 24,
+    "Braum": 25,
+    "Shyvana": 26
+   },
+   "samples": {
+    "Lucian": 94461,
+    "Mel": 70026,
+    "Yuumi": 76186,
+    "Jinx": 178646,
+    "Smeech": 17447,
+    "Annie": 48590,
+    "Galio": 63660,
+    "Braum": 72214,
+    "Shyvana": 97526
+   }
+  },
+  "Slayer Viego": {
+   "cluster": "431008",
+   "updated": 1797912848853,
+   "cells": {
+    "Kayn": 1,
+    "Yone": 2,
+    "Camille": 3,
+    "Yasuo": 4,
+    "Briar": 6,
+    "Viego": 7,
+    "Amumu": 25
+   },
+   "samples": {
+    "Kayn": 29233,
+    "Yone": 19108,
+    "Camille": 25170,
+    "Yasuo": 32249,
+    "Briar": 47312,
+    "Viego": 55489,
+    "Amumu": 86072
+   }
+  },
+  "Bodyguard Jax": {
+   "cluster": "431047",
+   "updated": 1797912877388,
+   "cells": {
+    "Seraphine": 1,
+    "Jax": 15,
+    "Nasus": 23,
+    "Lillia": 24,
+    "K'Sante": 25,
+    "Vi": 26,
+    "Leona": 27,
+    "Kennen": 28
+   },
+   "samples": {
+    "Seraphine": 3971,
+    "Jax": 5978,
+    "Nasus": 6834,
+    "Lillia": 4009,
+    "K'Sante": 5991,
+    "Vi": 1378,
+    "Leona": 2512,
+    "Kennen": 1038
+   }
+  },
+  "Jazz Ahri": {
+   "cluster": "431011",
+   "updated": 1797912853696,
+   "cells": {
+    "Lucian": 1,
+    "Yuumi": 6,
+    "Ahri": 7,
+    "Smeech": 14,
+    "K'Sante": 23,
+    "Galio": 24,
+    "Leona": 25,
+    "Garen": 26,
+    "Illaoi": 27
+   },
+   "samples": {
+    "Lucian": 269505,
+    "Yuumi": 245707,
+    "Ahri": 333,
+    "Smeech": 27776,
+    "K'Sante": 85273,
+    "Galio": 109963,
+    "Leona": 128905,
+    "Garen": 169274,
+    "Illaoi": 64265
+   }
+  },
+  "Prodigy Malzahar": {
+   "cluster": "431017",
+   "updated": 1797912861591,
+   "cells": {
+    "Neeko": 4,
+    "Lux": 5,
+    "Alune": 6,
+    "Malzahar": 7,
+    "Braum": 11,
+    "Ekko": 12,
+    "Amumu": 25
+   },
+   "samples": {
+    "Neeko": 28062,
+    "Lux": 32195,
+    "Alune": 61784,
+    "Malzahar": 91802,
+    "Braum": 17844,
+    "Ekko": 22687,
+    "Amumu": 69412
+   }
+  },
+  "Trickshot Vayne": {
+   "cluster": "431026",
+   "updated": 1797912869493,
+   "cells": {
+    "Gnar": 1,
+    "Draven": 2,
+    "Pyke": 3,
+    "Twisted Fate": 6,
+    "Vayne": 7,
+    "Olaf": 23,
+    "Braum": 24,
+    "Yorick": 25,
+    "Zac": 26
+   },
+   "samples": {
+    "Gnar": 42021,
+    "Draven": 20593,
+    "Pyke": 6987,
+    "Twisted Fate": 24764,
+    "Vayne": 47898,
+    "Olaf": 29204,
+    "Braum": 28542,
+    "Yorick": 35236,
+    "Zac": 36359
+   }
+  },
+  "Juggernaut Vayne": {
+   "cluster": "431013",
+   "updated": 1797912856847,
+   "cells": {
+    "Gnar": 1,
+    "Twisted Fate": 6,
+    "Vayne": 7,
+    "Pyke": 11,
+    "Graves": 12,
+    "Taric": 17,
+    "Olaf": 18,
+    "Zac": 25,
+    "Yorick": 26
+   },
+   "samples": {
+    "Gnar": 182536,
+    "Twisted Fate": 84458,
+    "Vayne": 201789,
+    "Pyke": 159817,
+    "Graves": 137657,
+    "Taric": 115275,
+    "Olaf": 72607,
+    "Zac": 202973,
+    "Yorick": 135902
+   }
+  },
+  "Ionic Spark Jinx": {
+   "cluster": "431025",
+   "updated": 1797912867907,
+   "cells": {
+    "Jinx": 1,
+    "Aurora": 2,
+    "Miss Fortune": 6,
+    "Elise": 11,
+    "Annie": 17,
+    "Gwen": 18,
+    "Tibbers": 24,
+    "Shyvana": 25,
+    "Leona": 26
+   },
+   "samples": {
+    "Jinx": 211689,
+    "Aurora": 54806,
+    "Miss Fortune": 35858,
+    "Elise": 46516,
+    "Annie": 50451,
+    "Gwen": 153851,
+    "Tibbers": 48382,
+    "Shyvana": 181767,
+    "Leona": 37036
+   }
+  },
+  "Choreographer Ahri Garen": {
+   "cluster": "431009",
+   "updated": 1797912850419,
+   "cells": {
+    "Viego": 3,
+    "Yone": 4,
+    "Alune": 5,
+    "Malzahar": 6,
+    "Ahri": 7,
+    "K'Sante": 24,
+    "Leona": 25,
+    "Garen": 26
+   },
+   "samples": {
+    "Viego": 18433,
+    "Yone": 29907,
+    "Alune": 81734,
+    "Malzahar": 84709,
+    "Ahri": 273,
+    "K'Sante": 51669,
+    "Leona": 54877,
+    "Garen": 85320
+   }
+  },
+  "Ahri Bodyguard": {
+   "cluster": "431011",
+   "updated": 1797912853696,
+   "cells": {
+    "Lucian": 1,
+    "Yuumi": 6,
+    "Ahri": 7,
+    "K'Sante": 23,
+    "Galio": 24,
+    "Leona": 25,
+    "Garen": 26,
+    "Illaoi": 27
+   },
+   "samples": {
+    "Lucian": 269505,
+    "Yuumi": 245707,
+    "Ahri": 333,
+    "K'Sante": 85273,
+    "Galio": 109963,
+    "Leona": 128905,
+    "Garen": 169274,
+    "Illaoi": 64265
+   }
+  },
+  "Vayne Demon Vision": {
+   "cluster": "431013",
+   "updated": 1797912856847,
+   "cells": {
+    "Gnar": 1,
+    "Twisted Fate": 6,
+    "Vayne": 7,
+    "Pyke": 11,
+    "Graves": 12,
+    "Taric": 17,
+    "Olaf": 18,
+    "Zac": 25,
+    "Yorick": 26
+   },
+   "samples": {
+    "Gnar": 182536,
+    "Twisted Fate": 84458,
+    "Vayne": 201789,
+    "Pyke": 159817,
+    "Graves": 137657,
+    "Taric": 115275,
+    "Olaf": 72607,
+    "Zac": 202973,
+    "Yorick": 135902
+   }
+  },
+  "Jhin Arcanist": {
+   "cluster": "431004",
+   "updated": 1797912844122,
+   "cells": {
+    "Lucian": 1,
+    "Mel": 5,
+    "Jhin": 7,
+    "K'Sante": 10,
+    "Vladimir": 11,
+    "Galio": 12,
+    "Nasus": 24,
+    "Thresh": 25
+   },
+   "samples": {
+    "Lucian": 169763,
+    "Mel": 89935,
+    "Jhin": 285175,
+    "K'Sante": 63750,
+    "Vladimir": 183136,
+    "Galio": 77923,
+    "Nasus": 71088,
+    "Thresh": 337585
+   }
+  },
+  "Kayle Arcanist": {
+   "cluster": "431007",
+   "updated": 1797912847282,
+   "cells": {
+    "Kayle": 1,
+    "Mel": 2,
+    "Bard": 7,
+    "Olaf": 22,
+    "Galio": 23,
+    "Swain": 24,
+    "Yorick": 25,
+    "Locke": 26
+   },
+   "samples": {
+    "Kayle": 321801,
+    "Mel": 132150,
+    "Bard": 170992,
+    "Olaf": 85017,
+    "Galio": 87334,
+    "Swain": 96710,
+    "Yorick": 212094,
+    "Locke": 124317
+   }
+  },
+  "Alistar Alistar Unique Trait": {
+   "cluster": "431034",
+   "updated": 1797912872653,
+   "cells": {
+    "Aurora": 1,
+    "Mel": 5,
+    "Bard": 7,
+    "Pyke": 8,
+    "Alistar": 23,
+    "Locke": 24,
+    "Galio": 25,
+    "Swain": 26
+   },
+   "samples": {
+    "Aurora": 97438,
+    "Mel": 45925,
+    "Bard": 94188,
+    "Pyke": 41828,
+    "Alistar": 102008,
+    "Locke": 89646,
+    "Galio": 65110,
+    "Swain": 55046
+   }
+  },
+  "Jinx Arcanist": {
+   "cluster": "431014",
+   "updated": 1797912858434,
+   "cells": {
+    "Lucian": 1,
+    "Mel": 3,
+    "Yuumi": 6,
+    "Jinx": 7,
+    "Smeech": 14,
+    "Annie": 23,
+    "Galio": 24,
+    "Braum": 25,
+    "Shyvana": 26
+   },
+   "samples": {
+    "Lucian": 94461,
+    "Mel": 70026,
+    "Yuumi": 76186,
+    "Jinx": 178646,
+    "Smeech": 17447,
+    "Annie": 48590,
+    "Galio": 63660,
+    "Braum": 72214,
+    "Shyvana": 97526
+   }
+  },
+  "Aphelios Bodyguard": {
+   "cluster": "431049",
+   "updated": 1797912878949,
+   "cells": {
+    "Ezreal": 1,
+    "Alune": 6,
+    "Aphelios": 7,
+    "Yone": 14,
+    "Sett": 23,
+    "Kayn": 24,
+    "Dr. Mundo": 25,
+    "K'Sante": 26,
+    "Leona": 27
+   },
+   "samples": {
+    "Ezreal": 102992,
+    "Alune": 126669,
+    "Aphelios": 204255,
+    "Yone": 67161,
+    "Sett": 50642,
+    "Kayn": 54701,
+    "Dr. Mundo": 21828,
+    "K'Sante": 90033,
+    "Leona": 42915
+   }
+  },
+  "Evelynn Bodyguard": {
+   "cluster": "431010",
+   "updated": 1797912852016,
+   "cells": {
+    "Aurora": 1,
+    "Graves": 15,
+    "Qiyana": 22,
+    "Gragas": 23,
+    "K'Sante": 24,
+    "Evelynn": 25,
+    "Kennen": 26,
+    "Ekko": 27
+   },
+   "samples": {
+    "Aurora": 93480,
+    "Graves": 82206,
+    "Qiyana": 261382,
+    "Gragas": 244488,
+    "K'Sante": 145111,
+    "Evelynn": 194408,
+    "Kennen": 139680,
+    "Ekko": 128659
+   }
+  },
+  "Draven Demon Vision": {
+   "cluster": "431022",
+   "updated": 1797912864750,
+   "cells": {
+    "Vayne": 1,
+    "Kai'Sa": 6,
+    "Draven": 7,
+    "Olaf": 23,
+    "Swain": 24,
+    "Illaoi": 25,
+    "Braum": 26
+   },
+   "samples": {
+    "Vayne": 145625,
+    "Kai'Sa": 135330,
+    "Draven": 171505,
+    "Olaf": 104524,
+    "Swain": 108644,
+    "Illaoi": 121482,
+    "Braum": 165028
+   }
+  },
+  "Mordekaiser Arcanist": {
+   "cluster": "431001",
+   "updated": 1797912842530,
+   "cells": {
+    "Nidalee": 1,
+    "Karthus": 2,
+    "Mel": 7,
+    "Mordekaiser": 14,
+    "Viego": 23,
+    "Rell": 24,
+    "Yorick": 25,
+    "Garen": 26,
+    "Olaf": 27
+   },
+   "samples": {
+    "Nidalee": 36430,
+    "Karthus": 54987,
+    "Mel": 67492,
+    "Mordekaiser": 86401,
+    "Viego": 29758,
+    "Rell": 19576,
+    "Yorick": 79408,
+    "Garen": 54944,
+    "Olaf": 35037
+   }
+  },
+  "Annie Arcanist": {
+   "cluster": "431000",
+   "updated": 1797912814926,
+   "cells": {
+    "Ashe": 1,
+    "Lulu": 2,
+    "Ziggs": 7,
+    "Syndra": 8,
+    "Zac": 10,
+    "Yorick": 15,
+    "Taric": 16,
+    "Annie": 25
+   },
+   "samples": {
+    "Ashe": 272137,
+    "Lulu": 256982,
+    "Ziggs": 174098,
+    "Syndra": 210249,
+    "Zac": 22606,
+    "Yorick": 18624,
+    "Taric": 167522,
+    "Annie": 246806
+   }
+  },
+  "Seraphine Bodyguard": {
+   "cluster": "431005",
+   "updated": 1797912925598,
+   "cells": {
+    "Seraphine": 1,
+    "Jax": 15,
+    "Nasus": 23,
+    "Leona": 24,
+    "K'Sante": 25,
+    "Lillia": 26,
+    "Kennen": 27
+   },
+   "samples": {
+    "Seraphine": 196602,
+    "Jax": 175215,
+    "Nasus": 234085,
+    "Leona": 67317,
+    "K'Sante": 151214,
+    "Lillia": 127754,
+    "Kennen": 76366
+   }
+  },
+  "Xayah Bodyguard": {
+   "cluster": "431032",
+   "updated": 1797912871070,
+   "cells": {
+    "Miss Fortune": 1,
+    "Alune": 5,
+    "Janna": 6,
+    "Xayah": 7,
+    "Lee Sin": 14,
+    "K'Sante": 23,
+    "Dr. Mundo": 24,
+    "Wukong": 25,
+    "Leona": 26
+   },
+   "samples": {
+    "Miss Fortune": 30410,
+    "Alune": 44208,
+    "Janna": 74085,
+    "Xayah": 153220,
+    "Lee Sin": 28422,
+    "K'Sante": 21948,
+    "Dr. Mundo": 17194,
+    "Wukong": 68884,
+    "Leona": 21825
+   }
+  },
+  "Seraphine Arcanist": {
+   "cluster": "431019",
+   "updated": 1797912927974,
+   "cells": {
+    "Ziggs": 1,
+    "Seraphine": 2,
+    "Lulu": 3,
+    "Teemo": 4,
+    "Tristana": 7,
+    "Swain": 17,
+    "Garen": 18,
+    "Kobuko": 25
+   },
+   "samples": {
+    "Ziggs": 91901,
+    "Seraphine": 53136,
+    "Lulu": 55801,
+    "Teemo": 17078,
+    "Tristana": 55012,
+    "Swain": 54087,
+    "Garen": 18611,
+    "Kobuko": 126978
+   }
+  },
+  "Viego Amumu Unique Trait": {
+   "cluster": "431008",
+   "updated": 1797912848853,
+   "cells": {
+    "Kayn": 1,
+    "Yone": 2,
+    "Camille": 3,
+    "Yasuo": 4,
+    "Briar": 6,
+    "Viego": 7,
+    "Amumu": 25
+   },
+   "samples": {
+    "Kayn": 29233,
+    "Yone": 19108,
+    "Camille": 25170,
+    "Yasuo": 32249,
+    "Briar": 47312,
+    "Viego": 55489,
+    "Amumu": 86072
+   }
+  },
+  "Shyvana Bodyguard": {
+   "cluster": "431025",
+   "updated": 1797912867907,
+   "cells": {
+    "Jinx": 1,
+    "Aurora": 2,
+    "Miss Fortune": 6,
+    "Elise": 11,
+    "Annie": 17,
+    "Gwen": 18,
+    "Tibbers": 24,
+    "Shyvana": 25,
+    "Leona": 26
+   },
+   "samples": {
+    "Jinx": 211689,
+    "Aurora": 54806,
+    "Miss Fortune": 35858,
+    "Elise": 46516,
+    "Annie": 50451,
+    "Gwen": 153851,
+    "Tibbers": 48382,
+    "Shyvana": 181767,
+    "Leona": 37036
+   }
+  },
+  "Malzahar Amumu Unique Trait": {
+   "cluster": "431017",
+   "updated": 1797912861591,
+   "cells": {
+    "Neeko": 4,
+    "Lux": 5,
+    "Alune": 6,
+    "Malzahar": 7,
+    "Braum": 11,
+    "Ekko": 12,
+    "Amumu": 25
+   },
+   "samples": {
+    "Neeko": 28062,
+    "Lux": 32195,
+    "Alune": 61784,
+    "Malzahar": 91802,
+    "Braum": 17844,
+    "Ekko": 22687,
+    "Amumu": 69412
+   }
+  },
+  "Zeri Bodyguard": {
+   "cluster": "431056",
+   "updated": 1797912883644,
+   "cells": {
+    "Bard": 1,
+    "Zeri": 7,
+    "Jax": 15,
+    "Nunu": 21,
+    "Gragas": 23,
+    "Galio": 24,
+    "Leona": 25,
+    "Vi": 26,
+    "Dr. Mundo": 27
+   },
+   "samples": {
+    "Bard": 50916,
+    "Zeri": 71565,
+    "Jax": 11042,
+    "Nunu": 13414,
+    "Gragas": 9967,
+    "Galio": 22884,
+    "Leona": 22655,
+    "Vi": 17450,
+    "Dr. Mundo": 20573
+   }
+  },
+  "Bard Amumu Unique Trait": {
+   "cluster": "431024",
+   "updated": 1797912866330,
+   "cells": {
+    "Mel": 6,
+    "Bard": 7,
+    "K'Sante": 9,
+    "Galio": 10,
+    "Swain": 11,
+    "Jax": 12,
+    "Amumu": 25
+   },
+   "samples": {
+    "Mel": 15604,
+    "Bard": 35905,
+    "K'Sante": 6085,
+    "Galio": 7787,
+    "Swain": 9614,
+    "Jax": 8138,
+    "Amumu": 27984
+   }
+  },
+  "Draven Frontman": {
+   "cluster": "431022",
+   "updated": 1797912864750,
+   "cells": {
+    "Twisted Fate": 2,
+    "Kai'Sa": 6,
+    "Draven": 7,
+    "Olaf": 23,
+    "Swain": 24,
+    "Illaoi": 25,
+    "Braum": 26
+   },
+   "samples": {
+    "Twisted Fate": 27499,
+    "Kai'Sa": 135330,
+    "Draven": 171505,
+    "Olaf": 104524,
+    "Swain": 108644,
+    "Illaoi": 121482,
+    "Braum": 165028
+   }
+  },
+  "Vayne Illbeats": {
+   "cluster": "431026",
+   "updated": 1797912869493,
+   "cells": {
+    "Gnar": 1,
+    "Draven": 2,
+    "Twisted Fate": 6,
+    "Vayne": 7,
+    "Olaf": 23,
+    "Braum": 24,
+    "Yorick": 25,
+    "Zac": 26
+   },
+   "samples": {
+    "Gnar": 42021,
+    "Draven": 20593,
+    "Twisted Fate": 24764,
+    "Vayne": 47898,
+    "Olaf": 29204,
+    "Braum": 28542,
+    "Yorick": 35236,
+    "Zac": 36359
+   }
+  },
+  "Shyvana Frontman": {
+   "cluster": "431025",
+   "updated": 1797912867907,
+   "cells": {
+    "Jinx": 1,
+    "Aurora": 2,
+    "Miss Fortune": 6,
+    "Elise": 11,
+    "Annie": 17,
+    "Gwen": 18,
+    "Tibbers": 24,
+    "Shyvana": 25
+   },
+   "samples": {
+    "Jinx": 211689,
+    "Aurora": 54806,
+    "Miss Fortune": 35858,
+    "Elise": 46516,
+    "Annie": 50451,
+    "Gwen": 153851,
+    "Tibbers": 48382,
+    "Shyvana": 181767
+   }
+  },
+  "Senna Akali True Damage Unique Trait": {
+   "cluster": "431015",
+   "updated": 1797912860007,
+   "cells": {
+    "Ekko": 1,
+    "Kennen": 2,
+    "Yone": 3,
+    "Akali True Damage": 5,
+    "Xayah": 6,
+    "Senna": 7,
+    "Yasuo": 13,
+    "Amumu": 25
+   },
+   "samples": {
+    "Ekko": 14193,
+    "Kennen": 16334,
+    "Yone": 10724,
+    "Akali True Damage": 14367,
+    "Xayah": 25911,
+    "Senna": 77722,
+    "Yasuo": 17690,
+    "Amumu": 63572
+   }
+  },
+  "Yuumi Encore": {
+   "cluster": "431006",
+   "updated": 1797912845711,
+   "cells": {
+    "Taliyah": 1,
+    "Yuumi": 2,
+    "Zoe": 7,
+    "Graves": 10,
+    "Pyke": 11,
+    "Renekton": 16,
+    "Taric": 18,
+    "Illaoi": 19,
+    "Zac": 25
+   },
+   "samples": {
+    "Taliyah": 36391,
+    "Yuumi": 31722,
+    "Zoe": 11524,
+    "Graves": 21543,
+    "Pyke": 11323,
+    "Renekton": 14018,
+    "Taric": 13040,
+    "Illaoi": 8374,
+    "Zac": 53119
+   }
+  },
+  "Dr. Mundo Bodyguard": {
+   "cluster": "431062",
+   "updated": 1797912885223,
+   "cells": {
+    "Nidalee": 1,
+    "Alune": 5,
+    "Twisted Fate": 6,
+    "Aphelios": 7,
+    "Garen": 23,
+    "Rell": 24,
+    "Dr. Mundo": 25,
+    "Leona": 26,
+    "K'Sante": 27
+   },
+   "samples": {
+    "Nidalee": 4581,
+    "Alune": 5652,
+    "Twisted Fate": 9154,
+    "Aphelios": 15482,
+    "Garen": 2422,
+    "Rell": 2437,
+    "Dr. Mundo": 4602,
+    "Leona": 7396,
+    "K'Sante": 4068
+   }
+  },
+  "Mordekaiser Choreographer": {
+   "cluster": "431020",
+   "updated": 1797912863169,
+   "cells": {
+    "Kayle": 1,
+    "Karthus": 2,
+    "Gnar": 7,
+    "Mordekaiser": 8,
+    "Viego": 9,
+    "Olaf": 24,
+    "Yorick": 25,
+    "Garen": 26
+   },
+   "samples": {
+    "Kayle": 47085,
+    "Karthus": 19438,
+    "Gnar": 9810,
+    "Mordekaiser": 18324,
+    "Viego": 7171,
+    "Olaf": 14978,
+    "Yorick": 22518,
+    "Garen": 3665
+   }
+  },
+  "Vayne Juggernaut": {
+   "cluster": "431013",
+   "updated": 1797912856847,
+   "cells": {
+    "Gnar": 1,
+    "Twisted Fate": 6,
+    "Vayne": 7,
+    "Graves": 12,
+    "Taric": 17,
+    "Olaf": 18,
+    "Zac": 25,
+    "Yorick": 26
+   },
+   "samples": {
+    "Gnar": 182536,
+    "Twisted Fate": 84458,
+    "Vayne": 201789,
+    "Graves": 137657,
+    "Taric": 115275,
+    "Olaf": 72607,
+    "Zac": 202973,
+    "Yorick": 135902
+   }
+  },
+  "Galio Arcanist": {
+   "cluster": "431067",
+   "updated": 1797912886802,
+   "cells": {
+    "Bard": 1,
+    "Lucian": 2,
+    "Ezreal": 3,
+    "Tristana": 4,
+    "Ziggs": 5,
+    "Swain": 17,
+    "Galio": 25
+   },
+   "samples": {
+    "Bard": 4903,
+    "Lucian": 2846,
+    "Ezreal": 2361,
+    "Tristana": 1398,
+    "Ziggs": 1594,
+    "Swain": 2167,
+    "Galio": 8570
+   }
+  },
+  "Evelynn Juggernaut": {
+   "cluster": "431010",
+   "updated": 1797912852016,
+   "cells": {
+    "Aurora": 1,
+    "Graves": 15,
+    "Qiyana": 22,
+    "Gragas": 23,
+    "Evelynn": 25,
+    "Kennen": 26,
+    "Ekko": 27
+   },
+   "samples": {
+    "Aurora": 93480,
+    "Graves": 82206,
+    "Qiyana": 261382,
+    "Gragas": 244488,
+    "Evelynn": 194408,
+    "Kennen": 139680,
+    "Ekko": 128659
+   }
+  },
+  "Senna Amumu Unique Trait": {
+   "cluster": "431015",
+   "updated": 1797912860007,
+   "cells": {
+    "Ekko": 1,
+    "Kennen": 2,
+    "Qiyana": 5,
+    "Xayah": 6,
+    "Senna": 7,
+    "Yasuo": 13,
+    "Amumu": 25
+   },
+   "samples": {
+    "Ekko": 14193,
+    "Kennen": 16334,
+    "Qiyana": 5508,
+    "Xayah": 25911,
+    "Senna": 77722,
+    "Yasuo": 17690,
+    "Amumu": 63572
+   }
+  },
+  "Garen Bodyguard": {
+   "cluster": "431055",
+   "updated": 1797912882080,
+   "cells": {
+    "Nidalee": 1,
+    "Alune": 5,
+    "Twisted Fate": 6,
+    "Aphelios": 7,
+    "Rell": 23,
+    "K'Sante": 24,
+    "Dr. Mundo": 25,
+    "Leona": 26,
+    "Garen": 27
+   },
+   "samples": {
+    "Nidalee": 6239,
+    "Alune": 3229,
+    "Twisted Fate": 10604,
+    "Aphelios": 14075,
+    "Rell": 1452,
+    "K'Sante": 4559,
+    "Dr. Mundo": 3931,
+    "Leona": 4204,
+    "Garen": 6455
+   }
+  },
+  "Draven Arcanist": {
+   "cluster": "431022",
+   "updated": 1797912864750,
+   "cells": {
+    "Vayne": 1,
+    "Twisted Fate": 2,
+    "Mel": 3,
+    "Kai'Sa": 6,
+    "Draven": 7,
+    "Olaf": 23,
+    "Swain": 24,
+    "Illaoi": 25,
+    "Braum": 26
+   },
+   "samples": {
+    "Vayne": 145625,
+    "Twisted Fate": 27499,
+    "Mel": 830,
+    "Kai'Sa": 135330,
+    "Draven": 171505,
+    "Olaf": 104524,
+    "Swain": 108644,
+    "Illaoi": 121482,
+    "Braum": 165028
+   }
+  },
+  "Renekton Bodyguard": {
+   "cluster": "431012",
+   "updated": 1797912855278,
+   "cells": {
+    "Ashe": 1,
+    "Bard": 2,
+    "Renekton": 8,
+    "Jax": 10,
+    "Galio": 15,
+    "Taric": 16,
+    "K'Sante": 25
+   },
+   "samples": {
+    "Ashe": 16467,
+    "Bard": 6762,
+    "Renekton": 14671,
+    "Jax": 5191,
+    "Galio": 5089,
+    "Taric": 5082,
+    "K'Sante": 7316
+   }
+  },
+  "Mordekaiser Juggernaut": {
+   "cluster": "431020",
+   "updated": 1797912863169,
+   "cells": {
+    "Kayle": 1,
+    "Karthus": 2,
+    "Gnar": 7,
+    "Mordekaiser": 8,
+    "Viego": 9,
+    "Olaf": 24,
+    "Yorick": 25,
+    "Locke": 26
+   },
+   "samples": {
+    "Kayle": 47085,
+    "Karthus": 19438,
+    "Gnar": 9810,
+    "Mordekaiser": 18324,
+    "Viego": 7171,
+    "Olaf": 14978,
+    "Yorick": 22518,
+    "Locke": 10388
+   }
+  },
+  "Ahri Choreographer": {
+   "cluster": "431011",
+   "updated": 1797912853696,
+   "cells": {
+    "Lucian": 1,
+    "Yuumi": 6,
+    "Ahri": 7,
+    "Illaoi": 23,
+    "Galio": 24,
+    "Dr. Mundo": 25,
+    "Leona": 26,
+    "Garen": 27
+   },
+   "samples": {
+    "Lucian": 269505,
+    "Yuumi": 245707,
+    "Ahri": 333,
+    "Illaoi": 88878,
+    "Galio": 109963,
+    "Dr. Mundo": 9565,
+    "Leona": 117187,
+    "Garen": 118479
+   }
+  },
+  "Zac Arcanist": {
+   "cluster": "431053",
+   "updated": 1797912880517,
+   "cells": {
+    "Yuumi": 1,
+    "Taliyah": 2,
+    "Mel": 7,
+    "Vi": 10,
+    "Annie": 11,
+    "Taric": 17,
+    "Braum": 18,
+    "Zac": 25,
+    "Yorick": 26
+   },
+   "samples": {
+    "Yuumi": 4274,
+    "Taliyah": 1841,
+    "Mel": 1495,
+    "Vi": 882,
+    "Annie": 1412,
+    "Taric": 1468,
+    "Braum": 1309,
+    "Zac": 6020,
+    "Yorick": 2133
+   }
+  },
+  "Ezreal Bodyguard": {
+   "cluster": "431042",
+   "updated": 1797912874241,
+   "cells": {
+    "Ezreal": 1,
+    "Lucian": 2,
+    "Yuumi": 6,
+    "Jhin": 7,
+    "Sett": 11,
+    "Galio": 24,
+    "Nasus": 25,
+    "K'Sante": 26
+   },
+   "samples": {
+    "Ezreal": 5276,
+    "Lucian": 3764,
+    "Yuumi": 727,
+    "Jhin": 1185,
+    "Sett": 1375,
+    "Galio": 1679,
+    "Nasus": 3250,
+    "K'Sante": 1837
+   }
+  },
+  "Xayah Encore": {
+   "cluster": "431044",
+   "updated": 1797912875808,
+   "cells": {
+    "Lucian": 1,
+    "Yone": 4,
+    "Yuumi": 5,
+    "Smeech": 6,
+    "Xayah": 7,
+    "Illaoi": 24,
+    "Wukong": 25,
+    "Galio": 26,
+    "Rell": 27
+   },
+   "samples": {
+    "Lucian": 7114,
+    "Yone": 1571,
+    "Yuumi": 5173,
+    "Smeech": 563,
+    "Xayah": 22590,
+    "Illaoi": 4308,
+    "Wukong": 14498,
+    "Galio": 4638,
+    "Rell": 1231
+   }
+  },
+  "Aphelios Dr Mundo Unique Trait": {
+   "cluster": "431049",
+   "updated": 1797912878949,
+   "cells": {
+    "Ezreal": 1,
+    "Alune": 6,
+    "Aphelios": 7,
+    "Yone": 14,
+    "Sett": 23,
+    "Kayn": 24,
+    "Dr. Mundo": 25,
+    "K'Sante": 26
+   },
+   "samples": {
+    "Ezreal": 102992,
+    "Alune": 126669,
+    "Aphelios": 204255,
+    "Yone": 67161,
+    "Sett": 50642,
+    "Kayn": 54701,
+    "Dr. Mundo": 21828,
+    "K'Sante": 90033
+   }
+  },
+  "Seraphine Juggernaut": {
+   "cluster": "431035",
+   "updated": 1797912930339,
+   "cells": {
+    "Neeko": 1,
+    "Seraphine": 2,
+    "Akali K D A": 8,
+    "Evelynn": 22,
+    "Lillia": 24,
+    "Gragas": 25,
+    "Ekko": 26
+   },
+   "samples": {
+    "Neeko": 25714,
+    "Seraphine": 10762,
+    "Akali K D A": 3048,
+    "Evelynn": 12054,
+    "Lillia": 10166,
+    "Gragas": 27320,
+    "Ekko": 7181
+   }
+  }
+ }
+}

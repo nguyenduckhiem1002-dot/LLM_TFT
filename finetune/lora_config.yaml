@@ -1,0 +1,23 @@
+model: "Qwen/Qwen3-0.6B"
+train: true
+fine_tune_type: lora
+optimizer: adamw
+data: "data/finetune"
+seed: 0
+num_layers: 16
+batch_size: 4
+iters: 300
+val_batches: -1
+learning_rate: 5.0e-5
+steps_per_report: 10
+steps_per_eval: 50
+grad_accumulation_steps: 2
+max_seq_length: 768
+mask_prompt: true
+grad_checkpoint: false
+adapter_path: "finetune/output_adapters"
+save_every: 100
+lora_parameters:
+  rank: 8
+  dropout: 0.05
+  scale: 20.0

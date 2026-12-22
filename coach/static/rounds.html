@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Từng vòng · TFT Coach</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a101a;color:#eef3fb;font:15px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1040px;margin:auto;padding:26px 18px 60px}nav,header,.row,.badges,summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap}nav,header,summary{justify-content:space-between}a,.green{color:#63e3c3}a{text-decoration:none}h1{font-size:clamp(23px,4vw,34px);margin:22px 0 14px;letter-spacing:-1px}h2{font-size:16px;margin:0 0 8px}small,p{color:#a7b6ce;font-size:13px;margin:7px 0}select,.panel,details{background:#111c2b;border:1px solid #293951;color:inherit;border-radius:12px}select{padding:9px;font:inherit;max-width:100%}.panel{padding:16px 18px;margin:16px 0}.badges{gap:7px}i{font-style:normal;background:#29364a;padding:5px 10px;border-radius:7px;font-weight:650}i.good{background:#133e38;color:#75edd0}.gold{color:#f7ca78}.red{color:#ff9299}details{margin:8px 0;overflow:hidden}details[open]{border-color:#418f90}summary{cursor:pointer;list-style:none;padding:15px;display:grid;grid-template-columns:55px 1fr 1fr .6fr 2fr 20px}summary::-webkit-details-marker{display:none}summary:after{content:"＋";color:#78dcca}details[open] summary:after{content:"−"}.inner{border-top:1px solid #25364c;padding:14px 18px;display:grid;grid-template-columns:1fr 1fr;gap:20px}.line{padding:5px 0;border-bottom:1px solid #233145;overflow-wrap:anywhere}.list{max-height:245px;overflow:auto;font-size:13px}.bar{height:4px;margin-top:5px;border-radius:3px;background:#30405a}.bar div{height:100%;background:#60d6ba;border-radius:3px}.warn{color:#ffc284}.name{font-weight:600}#status{font-weight:650}#action{min-height:20px} @media(max-width:670px){summary{grid-template-columns:40px 1fr 1fr .7fr 14px;gap:7px;font-size:13px;padding:11px}.name{grid-row:2;grid-column:1/5}summary:after{grid-row:1;grid-column:5}.inner{grid-template-columns:1fr}main{padding:16px 10px}.panel{padding:12px}}
+</style>
+<main>
+<nav><a href="/">← TFT Coach</a><span id="status" role="status">Đang kết nối…</span></nav>
+<p id="action"></p>
+<section class="panel"><h2 id="scoreTitle">Hạng gần đây</h2><div class="badges" id="scores"></div><p>Ván mới nhất ở bên phải. Màu xanh đánh dấu top 4.</p></section>
+<header><h1>Diễn biến từng vòng</h1><select id="games" aria-label="Chọn ván"></select></header>
+<p id="compare"></p><p>Máu và vàng đầu vòng → lần đọc gần nhất. Mở từng vòng để xem đội hình, đồ, số nhà tranh tướng và thao tác.</p>
+<div id="rounds"></div>
+<p>Trang chỉ đọc dữ liệu mỗi 3 giây. Tướng và đồ có thể thiếu khi hình bị che. “Bấm mua” và “Thử lắp” là lệnh đã gửi. Kho giảm là dấu hiệu gián tiếp. Điểm hạng dùng kết quả ván thực tế.</p>
+</main>
+<script>
+const el=id=>document.getElementById(id), select=el('games');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const stamp=t=>new Date(t*1000).toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+let cache, current, lastOptions, lastContent;
+function draw(){
+ const games=cache.games, g=games.find(g=>g.start==select.value)||games.at(-1);
+ if(!g){el('rounds').textContent='Chờ dữ liệu vòng đầu tiên.';return}
+ const previous=games.filter(x=>x.start<g.start).at(-1);
+ const key=JSON.stringify(g); if(key===lastContent)return;
+ const open=current===g.start?[...document.querySelectorAll('details[open]')].map(x=>x.dataset.round):[g.rounds.at(-1).stage];
+ const scrolls=new Map([...document.querySelectorAll('details')].map(x=>[x.dataset.round,x.querySelector('.list').scrollTop]));
+ current=g.start;lastContent=key;
+ const recent=g.rounds.at(-1);
+ el('compare').textContent='Ghi từ '+g.rounds[0].stage+' · '+stamp(g.start)+' · '+(g.placement?'Hạng '+g.placement:'Vòng gần nhất '+recent.stage);
+ el('rounds').innerHTML=g.rounds.slice().reverse().map(r=>{
+ const old=previous?.rounds.find(t=>t.stage===r.stage);
+ const field=Object.entries(r.board||{}).sort(([a],[b])=>a.localeCompare(b));
+ const names=front=>field.filter(([k])=>(Number(k.split(',')[1])<.49)===front).map(([,n])=>esc(n)).join(' · ')||'Chưa đọc được';
+ const items=Object.entries(r.items||{}).map(([n,v])=>'<div class="line">'+esc(n)+' · '+esc(v.join(', '))+'</div>').join('');
+ const seen=Object.entries(r.opponents||{}).map(([n,v])=>esc(n)+' ('+v+' nhà)').join(', ');
+ const logs=r.actions.slice().reverse().map(a=>'<div class="line">'+esc(a)+'</div>').join('');
+ const diff=old?r.hp0-old.hp0:null;
+ return `<details data-round="${esc(r.stage)}" ${open.includes(r.stage)?'open':''}><summary>
+ <b>${esc(r.stage)}</b><span class="${r.hp<=35?'red':'green'}">♥ ${r.hp0} → ${r.hp}<div class="bar"><div style="width:${Number(r.hp)}%"></div></div></span>
+ <span class="gold">${r.gold0} → ${r.gold}v</span><span>Cấp ${r.level}</span><span class="name">${r.locked?'Đã chốt · ':''}${esc(r.target)||'Đang tìm bài'}</span></summary>
+ <div class="inner"><div><h2>Đội hình ghi nhận</h2><p>Hàng trước</p>${names(true)}<p>Hàng sau</p>${names(false)}<p>Đồ đã ghi nhận</p>${items||'Chưa xác nhận'}<p>Tranh tướng meta</p>${seen||'Chưa ghi nhận tướng trùng'}<p>Vàng thấp nhất · ${r.low}v</p>
+ ${diff===null?'':'<p>Máu đầu vòng so với ván có dữ liệu trước · '+(diff>0?'+':'')+diff+'</p>'}</div>
+ <div><h2>Thao tác gần nhất</h2><div class="list">${logs||'Chưa có thao tác được ghi'}</div><p class="warn">${esc(r.note)}</p></div></div></details>`;
+ }).join('');
+ document.querySelectorAll('details').forEach(x=>x.querySelector('.list').scrollTop=scrolls.get(x.dataset.round)||0);
+}
+async function poll(){
+ try{
+ const res=await fetch('/api/rounds',{cache:'no-store'});if(!res.ok)throw Error();
+ cache=await res.json();
+ const idle=Date.now()/1000-cache.scan>12;
+ el('status').textContent=cache.enabled?(idle?'Đã bật · chưa có ảnh mới':'● Tự chơi đang bật'):'Tự chơi đang tắt';
+ el('status').className=cache.enabled&&!idle?'green':'warn';
+ el('action').textContent='Lệnh gần nhất · '+(cache.last||'Chưa có')+' · '+(cache.scan?stamp(cache.scan):'');
+ const scores=cache.scores, n=scores.length;
+ el('scoreTitle').textContent=n?`${n} ván gần nhất · Top 4 ${scores.filter(x=>x.placement<=4).length}/${n} · Hạng trung bình ${(scores.reduce((s,x)=>s+x.placement,0)/n).toFixed(1)}`:'Chưa có kết quả';
+ el('scores').innerHTML=scores.map(x=>`<i class="${x.placement<=4?'good':''}" title="${stamp(x.ts)} ${esc(x.comp)}">#${Number(x.placement)}</i>`).join('');
+ const options=cache.games.slice().reverse().map(g=>`<option value="${g.start}">${stamp(g.start)} · ${g.placement?'Hạng '+g.placement:'Đang chơi'}</option>`).join('');
+ if(lastOptions!==options){select.innerHTML=options;lastOptions=options}
+ draw();
+ }catch{el('status').textContent='Chưa kết nối được Coach';el('status').className='warn'}
+ finally{setTimeout(poll,3000)}
+}
+select.onchange=draw;poll();
+</script></html>

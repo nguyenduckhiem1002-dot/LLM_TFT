@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TFT Coach (Set 19)</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --card: #171a23;
+      --border: #262b38;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 10px;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+      font-size: 13px; line-height: 1.4;
+    }
+    .row { display: flex; gap: 6px; align-items: center; }
+    .between { justify-content: space-between; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px; margin-bottom: 8px;
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      background: #1f2430; border: 1px solid var(--border);
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--red); }
+    .dot.ok { background: var(--green); }
+    select, input, textarea {
+      width: 100%; background: #10131a; color: var(--text);
+      border: 1px solid var(--border); border-radius: 7px;
+      padding: 6px 8px; font-size: 12px;
+    }
+    button {
+      background: #1f2636; color: var(--text); border: 1px solid var(--border);
+      border-radius: 7px; padding: 6px 10px; font-size: 12px; font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: #0284c7; border-color: #0ea5e9; color: #fff; }
+    button.small { padding: 3px 7px; font-size: 11px; }
+    .tabs { display: flex; gap: 4px; margin-bottom: 8px; }
+    .tab { flex: 1; text-align: center; padding: 6px 4px; font-size: 11px; background: #141821; }
+    .tab.active { background: #0284c7; color: #fff; border-color: #0ea5e9; }
+    .action-pill {
+      display: inline-block; padding: 4px 12px; border-radius: 8px;
+      font-weight: 800; font-size: 15px; letter-spacing: 0.5px; text-transform: uppercase;
+    }
+    .action-save { background: rgba(34,197,94,0.18); color: #4ade80; border: 1px solid #22c55e; }
+    .action-level { background: rgba(56,189,248,0.18); color: #38bdf8; border: 1px solid #38bdf8; }
+    .action-roll { background: rgba(245,158,11,0.18); color: #fbbf24; border: 1px solid #f59e0b; }
+    .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+    .chip {
+      padding: 3px 8px; border-radius: 6px; font-size: 12px;
+      background: #1e2433; border: 1px solid #2f374b; cursor: pointer;
+    }
+    .chip.buy { background: rgba(34,197,94,0.15); border-color: #22c55e; color: #86efac; }
+    .chip.fit2 { background: rgba(56,189,248,0.12); border-color: #38bdf8; color: #bae6fd; }
+    .chip.pair { background: rgba(250,204,21,0.15); border-color: #facc15; color: #fde68a; }
+    .chip.sell { background: rgba(239,68,68,0.15); border-color: #ef4444; color: #fca5a5; }
+    .muted { color: var(--muted); font-size: 11px; }
+    details summary { cursor: pointer; color: var(--muted); font-size: 11px; }
+    pre { white-space: pre-wrap; word-break: break-word; font-size: 11px; margin: 6px 0 0; color: #cbd5e1; }
+    .comp-card {
+      padding: 7px 8px; border-radius: 8px; background: #12151d;
+      border: 1px solid var(--border); margin-top: 5px;
+    }
+    .comp-card.locked { border-color: var(--amber); }
+    .modal {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+      padding: 12px; z-index: 50; overflow: auto;
+    }
+    .modal.open { display: block; }
+  </style>
+</head>
+<body>
+  <div class="row between" style="margin-bottom:8px;">
+    <strong>TFT Coach · Set 19 (19.2b)</strong>
+    <a href="/rounds" style="color:#72dfcf">Lịch sử từng vòng ↗</a>
+    <div class="row">
+      <button class="small" onclick="scanNow(false)" title="Quét ngay (R)">⟳</button>
+      <button id="miniBtn" class="small" onclick="toggleCompactUi()" title="Chế độ gọn">Mini</button>
+      <span class="badge"><span id="dotLlama" class="dot"></span>LLM</span>
+      <span class="badge"><span id="dotVision" class="dot"></span>OCR</span>
+    </div>
+  </div>
+
+  <div id="trainingStatus" class="card" role="status">Đang kiểm tra huấn luyện…</div>
+  <div id="controlsCard" class="card">
+    <div class="row" style="margin-bottom:6px;">
+      <select id="windowSelect"></select>
+      <button class="small" onclick="refreshWindows()">↻</button>
+    </div>
+    <div class="row">
+      <button class="primary" style="flex:1;" onclick="scanNow()">Quét & Gợi ý (R)</button>
+      <button id="autoBtn" onclick="toggleAuto()">Auto: OFF</button>
+      <button id="autoPlayBtn" onclick="toggleAutoPlay()" title="Tự bấm mua/roll/lên cấp/chọn lõi trong cửa sổ game">Tự chơi: OFF</button>
+      <button id="overlayBtn" class="small" onclick="toggleOverlay()">Overlay: ON</button>
+      <button class="small" onclick="newGame()" title="Bắt đầu ván mới">Ván mới</button>
+      <button class="small" onclick="loadDemo()" title="Nạp trạng thái mẫu Round 4-3">Demo</button>
+      <button class="small" onclick="openRoiPreview()" title="Xem vùng cắt OCR">ROI</button>
+    </div>
+    <div id="metrics" class="muted" style="margin-top:6px;">Sẵn sàng. Phím tắt: R hoặc Space để quét nhanh.</div>
+  </div>
+
+  <div id="tabsRow" class="tabs">
+    <button class="tab active" onclick="switchTab('plan', this)">Vòng đấu</button>
+    <button class="tab" onclick="switchTab('aug', this)">Chọn Lõi</button>
+    <button class="tab" onclick="switchTab('item', this)">Ghép Đồ</button>
+    <button class="tab" onclick="switchTab('ask', this)">Hỏi TFT</button>
+  </div>
+
+  <div id="tab-plan">
+    <div id="statusNotice" class="card" style="display:none;border-color:var(--amber);background:#1b1812;font-size:12px;"></div>
+
+    <div id="augmentBanner" class="card" style="display:none;border-color:var(--amber);background:#1b1812;">
+      <div class="row between" style="margin-bottom:6px;">
+        <strong style="color:#fbbf24;">★ GỢI Ý CHỌN LÕI TỰ ĐỘNG</strong>
+        <span id="augPickBadge" class="badge" style="background:#f59e0b;color:#000;"></span>
+      </div>
+      <div id="augBannerList"></div>
+      <details style="margin-top:5px;">
+        <summary>Lý do chọn lõi</summary>
+        <pre id="augBannerThink"></pre>
+      </details>
+    </div>
+
+    <div id="anvilBanner" class="card" style="display:none;border-color:var(--accent);background:#111a24;">
+      <div class="row between" style="margin-bottom:6px;">
+        <strong style="color:#38bdf8;">★ GỢI Ý CHỌN TRANG BỊ</strong>
+        <span id="anvilPickBadge" class="badge" style="background:#0284c7;color:#fff;"></span>
+      </div>
+      <div id="anvilBannerList"></div>
+    </div>
+
+    <div class="card">
+      <div class="row between">
+        <div>
+          <span id="stStage" class="badge">Vòng -</span>
+          <span id="stLevel" class="badge">Lv -</span>
+          <span id="stGold" class="badge">0v</span>
+          <span id="stHp" class="badge">♥ -</span>
+        </div>
+        <div id="actionBox"></div>
+      </div>
+      <div id="econReason" class="muted" style="margin-top:4px;"></div>
+      <div id="traitsRow" class="chips" style="margin-top:6px;"></div>
+      <div id="shopRow" style="margin-top:8px;">
+        <div class="muted">Shop (bấm vào tướng để đánh dấu đã mua):</div>
+        <div id="shopChips" class="chips"></div>
+      </div>
+      <div id="planDetails" style="margin-top:8px;"></div>
+      <details id="thinkDetails" style="margin-top:6px;">
+        <summary>Lý do / Giải thích AI</summary>
+        <pre id="thinkBox"></pre>
+      </details>
+    </div>
+
+    <div id="poolCard" class="card">
+      <div class="row between" style="margin-bottom:4px;">
+        <strong>Pool tướng ván này</strong>
+        <span id="poolStats" class="muted">Shop đã quét: 0</span>
+      </div>
+      <div id="poolPlanList"></div>
+      <div class="muted" style="margin-top:6px;">Đã có (tự nhận — bấm ✕ để bỏ):</div>
+      <div id="ownedChips" class="chips"></div>
+      <div id="trackerEvents" class="muted" style="margin-top:4px;"></div>
+    </div>
+
+    <div id="itemQuickCard" class="card">
+      <div class="row between" style="margin-bottom:4px;">
+        <strong>Ghép đồ nhanh (bấm mảnh đang có)</strong>
+        <button class="small" onclick="itemAction('clear')">Xóa</button>
+      </div>
+      <div id="compButtons" class="chips"></div>
+      <div id="heldItems" class="chips" style="margin-top:5px;"></div>
+      <div id="craftableList" style="margin-top:6px;"></div>
+      <div id="targetSlams" class="muted" style="margin-top:6px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="row between">
+        <strong>Gợi ý xoay bài (Top 3 Meta)</strong>
+        <div class="row">
+          <button class="small" onclick="explainPlanAi()">Giải thích (AI)</button>
+          <button class="small" onclick="adviseCurrent()">Tính lại</button>
+        </div>
+      </div>
+      <div id="compsList"></div>
+    </div>
+  </div>
+
+  <div id="tab-aug" style="display:none;">
+    <div class="card">
+      <div class="muted" style="margin-bottom:4px;">Nhập 3 lõi (mỗi lõi 1 dòng, tiếng Anh hoặc Việt):</div>
+      <textarea id="augInput" rows="4" placeholder="Rolling For Days&#10;Recombobulator&#10;Cognitive Tax"></textarea>
+      <div class="row" style="margin-top:6px;">
+        <button class="primary" style="flex:1;" onclick="runAugment(true)">Chọn nhanh (&lt;5ms)</button>
+        <button style="flex:1;" onclick="runAugment(false)">Hỏi AI</button>
+      </div>
+      <div id="augResult" style="margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <div id="tab-item" style="display:none;">
+    <div class="card">
+      <div class="muted" style="margin-bottom:4px;">Chọn nhanh đồ đội #1 hoặc nhập tên đồ:</div>
+      <div id="quickItemPickChips" class="chips" style="margin-bottom:6px;"></div>
+      <input id="itemInput" placeholder="Ví dụ: Titan's Resolve" />
+      <div class="muted" style="margin:6px 0 4px;">Tướng hiện có (phân tách dấu phẩy, để trống sẽ lấy từ sân/chờ):</div>
+      <input id="itemUnitsInput" placeholder="Ekko, Jax, Renekton" />
+      <label class="row muted" style="margin-top:6px;gap:5px;cursor:pointer;">
+        <input id="itemUseLlm" type="checkbox" style="width:auto;" /> Kèm giải thích AI (chậm hơn)
+      </label>
+      <button class="primary" style="margin-top:6px;width:100%;" onclick="runItemHolder()">Tìm người cầm đồ</button>
+      <div id="itemResult" style="margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <div id="tab-ask" style="display:none;">
+    <div class="card">
+      <input id="askInput" placeholder="Ví dụ: Build đồ cho Ahri thế nào?" onkeydown="if(event.key==='Enter')runAsk()" />
+      <button class="primary" style="margin-top:6px;width:100%;" onclick="runAsk()">Hỏi AI</button>
+      <div id="askResult" style="margin-top:8px;white-space:pre-wrap;"></div>
+    </div>
+  </div>
+
+  <div id="roiModal" class="modal" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="card">
+      <div class="row between" style="margin-bottom:6px;">
+        <strong>Kiểm tra vùng OCR (ROI)</strong>
+        <button class="small" onclick="document.getElementById('roiModal').classList.remove('open')">Đóng</button>
+      </div>
+      <img id="roiImg" style="width:100%;border-radius:6px;border:1px solid var(--border);" />
+      <div class="muted" style="margin-top:6px;">Chỉnh toạ độ chuẩn hóa trong <code>data/rois.json</code> nếu khung bị lệch.</div>
+    </div>
+  </div>
+
+  <script>
+    let autoTimer = null;
+    let scanInFlight = false;
+    let currentState = {};
+    let lastShopKey = '';
+    let latestData = null;
+
+    async function checkHealth() {
+      try {
+        const r = await fetch('/api/health').then(x => x.json());
+        document.getElementById('dotLlama').classList.toggle('ok', !!r.llama_ok);
+        document.getElementById('dotVision').classList.toggle('ok', !!r.vision_ok);
+        const t = r.training;
+        const labels = {
+          off: 'Đã tắt theo dõi', checking: 'Đang kiểm tra dữ liệu',
+          training: `Đang train · bước ${t.step || 0}/${t.iters}`,
+          waiting: `Chờ dữ liệu · ${t.changed}/${t.minimum} mẫu thay đổi`,
+          complete: `Đã train xong ${t.iters} bước`, error: 'Lỗi train · xem continuous.log'
+        };
+        const box = document.getElementById('trainingStatus');
+        const model = t.serving ? 'Qwen3 0.6B · ' + t.serving.split('/').slice(-2).join('/') : 'LLM';
+        box.textContent = (labels[t.phase] || 'Chưa rõ trạng thái') + ' · ' + (r.llama_ok ? model : 'LLM mất kết nối')
+          + (t.latest && t.serving && t.latest !== t.serving ? ' · Có adapter khác chưa nạp' : '');
+        box.title = t.updated ? 'Kiểm tra lúc ' + new Date(t.updated*1000).toLocaleString('vi-VN') : '';
+      } catch {
+        document.getElementById('trainingStatus').textContent = 'Chưa đọc được trạng thái huấn luyện';
+      }
+    }
+
+    let isCompactUi = false;
+    window.setCompactMode = function(flag) {
+      isCompactUi = !!flag;
+      document.getElementById('controlsCard').style.display = isCompactUi ? 'none' : 'block';
+      document.getElementById('tabsRow').style.display = isCompactUi ? 'none' : 'flex';
+      document.getElementById('miniBtn').textContent = isCompactUi ? 'Full' : 'Mini';
+      if (isCompactUi) switchTab('plan', document.querySelector('.tab'));
+    };
+    function toggleCompactUi() { window.setCompactMode(!isCompactUi); }
+
+    async function refreshWindows(autoStartIfTft = false) {
+      const sel = document.getElementById('windowSelect');
+      sel.innerHTML = '<option value="">Đang tìm cửa sổ...</option>';
+      try {
+        const data = await fetch('/api/windows').then(x => x.json());
+        sel.innerHTML = '';
+        let hasTft = false;
+        (data.windows || []).forEach(w => {
+          if (w.is_tft_candidate) hasTft = true;
+          const opt = document.createElement('option');
+          opt.value = w.id;
+          const b = w.bounds || {};
+          opt.textContent = `${w.is_tft_candidate ? '★ ' : ''}${w.owner} — ${w.title || 'Window'} (${Math.round(b.width||0)}x${Math.round(b.height||0)})`;
+          sel.appendChild(opt);
+        });
+        if (autoStartIfTft && hasTft && !autoTimer) {
+          scanNow(false);
+          toggleAuto();
+        }
+      } catch (e) {
+        sel.innerHTML = '<option value="">Lỗi lấy cửa sổ</option>';
+      }
+    }
+
+    function switchTab(name, btn) {
+      ['plan','aug','item','ask'].forEach(t => {
+        document.getElementById('tab-' + t).style.display = (t === name) ? 'block' : 'none';
+      });
+      document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function renderAll(data) {
+      if (!data) return;
+      latestData = data;
+      const st = data.state || {};
+      currentState = st;
+      document.getElementById('stStage').textContent = `Vòng ${st.stage || '-'}`;
+      document.getElementById('stLevel').textContent = `Lv ${st.level || '-'} (${st.xp || ''})`;
+      document.getElementById('stGold').textContent = `${st.gold ?? 0}v`;
+      const hpEl = document.getElementById('stHp');
+      const hpVal = st.hp ?? 100;
+      hpEl.textContent = `♥ ${hpVal}`;
+      hpEl.style.color = hpVal <= 25 ? '#fca5a5' : (hpVal <= 40 ? '#fde68a' : '');
+
+      const adv = data.advice || {};
+      const noticeEl = document.getElementById('statusNotice');
+      const notices = [...(st.warnings || []), ...(adv.notes || [])];
+      if (adv.is_fallback) notices.unshift('Đang dùng gợi ý dự phòng (Rule) do AI bận hoặc trả về JSON lỗi.');
+      if (notices.length) {
+        noticeEl.style.display = 'block';
+        noticeEl.innerHTML = notices.map(n => `<div>• ${n}</div>`).join('');
+      } else {
+        noticeEl.style.display = 'none';
+      }
+
+      // Active traits
+      const traitsEl = document.getElementById('traitsRow');
+      traitsEl.innerHTML = '';
+      Object.entries(st.traits || {}).forEach(([tr, cnt]) => {
+        const sp = document.createElement('span');
+        sp.className = 'badge';
+        sp.textContent = `${tr} ${cnt}`;
+        traitsEl.appendChild(sp);
+      });
+
+      // Auto Augment Banner
+      const augBanner = document.getElementById('augmentBanner');
+      const augAdv = data.augment_advice || null;
+      if (augAdv && (augAdv.augments || []).length >= 2) {
+        augBanner.style.display = 'block';
+        const pick = augAdv.plan && augAdv.plan.pick ? Number(augAdv.plan.pick) : null;
+        document.getElementById('augPickBadge').textContent = pick ? `CHỌN #${pick}` : 'Đang phân tích';
+        const listEl = document.getElementById('augBannerList');
+        listEl.innerHTML = (augAdv.augments || []).map((a, idx) => {
+          const isPick = (idx + 1) === pick;
+          return `<div style="padding:4px 6px;border-radius:6px;margin-bottom:3px;${isPick ? 'background:rgba(245,158,11,0.22);border:1px solid #f59e0b;font-weight:700;' : 'color:#cbd5e1;'}">${idx + 1}) ${a}</div>`;
+        }).join('');
+        document.getElementById('augBannerThink').textContent = augAdv.think || '';
+      } else {
+        augBanner.style.display = 'none';
+      }
+
+      const plan = adv.plan || null;
+      const econ = data.econ || null;
+      const actionBox = document.getElementById('actionBox');
+      const econReasonEl = document.getElementById('econReason');
+      const actName = (econ && econ.action) || (plan && plan.action) || '';
+      if (actName) {
+        const cls = 'action-' + String(actName).toLowerCase();
+        let extraTxt = '';
+        if (econ) {
+          if (actName === 'roll') extraTxt = ` <span class="muted">giữ ${econ.reserve ?? 0}v · ${econ.rolls ?? 0} lượt</span>`;
+          else if (actName === 'level' && econ.level_target) extraTxt = ` <span class="muted">→ Lv ${econ.level_target}</span>`;
+        }
+        actionBox.innerHTML = `<span class="action-pill ${cls}">${actName}</span>${extraTxt}`;
+      } else {
+        actionBox.innerHTML = '';
+      }
+      econReasonEl.textContent = (econ && econ.reason) ? econ.reason : '';
+
+      // Shop chips (driven by shop_marks when present, fallback to shop_fits)
+      const buySet = new Set((plan && plan.buy ? plan.buy : []).map(x => x.toLowerCase()));
+      const shopFits = data.shop_fits || {};
+      const shopMarks = data.shop_marks || null;
+      const top1Name = (data.top_comps && data.top_comps[0]) ? data.top_comps[0].name : '';
+      const ownedSet = new Set([...(st.board || []), ...(st.bench || [])].map(u => String(u).split(' ')[0].toLowerCase()));
+      const shopKey = JSON.stringify({ shop: st.shop || [], marks: shopMarks, buy: [...buySet], fits: shopFits, top1: top1Name, owned: [...ownedSet] });
+      const shopEl = document.getElementById('shopChips');
+      if (shopKey !== lastShopKey) {
+        lastShopKey = shopKey;
+        shopEl.innerHTML = '';
+        if (Array.isArray(shopMarks) && shopMarks.length) {
+          shopMarks.forEach(m => {
+            const btn = document.createElement('span');
+            const cls = m.mark === 'buy' ? ' buy' : (m.mark === 'flex' ? ' fit2' : (m.mark === 'pair' ? ' pair' : ''));
+            btn.className = 'chip' + cls;
+            const prefix = m.mark !== 'skip' ? `${m.label} ` : '';
+            btn.textContent = `${prefix}${m.name}${m.cost ? ' (' + m.cost + 'v)' : ''}`;
+            btn.title = m.reason || 'Bấm để đánh dấu đã mua';
+            btn.onmousedown = (e) => { e.preventDefault(); buyUnit(m.name, m.cost); };
+            shopEl.appendChild(btn);
+          });
+        } else {
+          (st.shop || []).forEach(s => {
+            const btn = document.createElement('span');
+            const fits = shopFits[s.name] || [];
+            const isTop1 = buySet.has((s.name || '').toLowerCase()) || (top1Name && fits.includes(top1Name));
+            const isFlex = !isTop1 && fits.length > 0;
+            const isOwned = ownedSet.has((s.name || '').toLowerCase());
+            btn.className = 'chip' + (isTop1 ? ' buy' : (isFlex ? ' fit2' : ''));
+            const fitHint = fits.length ? ` · ${fits[0].split(' ')[0]}` : '';
+            btn.textContent = `${isOwned ? '★ ' : ''}${s.name}${s.cost ? ' (' + s.cost + 'v)' : ''}${fitHint}`;
+            btn.title = fits.length ? ('Hợp bài: ' + fits.join(', ')) : 'Bấm để đánh dấu đã mua';
+            btn.onmousedown = (e) => { e.preventDefault(); buyUnit(s.name, s.cost); };
+            shopEl.appendChild(btn);
+          });
+        }
+      }
+
+      // Pool & tracker card
+      const poolListEl = document.getElementById('poolPlanList');
+      const poolPlan = data.pool_plan || [];
+      if (poolPlan.length) {
+        poolListEl.innerHTML = poolPlan.map(p => {
+          const flowBadge = p.flow === 'nhiều'
+            ? '<span class="badge" style="color:#4ade80;border-color:#22c55e;">▲ nhiều</span>'
+            : (p.flow === 'ít' ? '<span class="badge" style="color:#fca5a5;border-color:#ef4444;">▼ ít</span>' : '');
+          const costStr = p.cost ? ` (${p.cost}v)` : '';
+          return `<div class="row between" style="padding:2px 0;border-bottom:1px solid #1e2330;"><span><b>${p.name}</b><span class="muted">${costStr} · ${p.role}${p.opponents ? ' · thấy ≥' + p.opponent_min + ' bản ở ' + p.opponents + ' nhà' : ''}</span></span><span>${flowBadge} <span class="badge">${p.owned}/${p.need}</span></span></div>`;
+        }).join('');
+      } else {
+        poolListEl.innerHTML = '<div class="muted">Chưa khóa/chưa rõ bài mục tiêu.</div>';
+      }
+
+      const trk = data.tracker || {};
+      document.getElementById('poolStats').textContent = `Shop đã quét ${trk.shops_counted ?? 0} · Đọc được tướng của ${trk.scouted ?? 0} nhà`;
+      const ownedChipsEl = document.getElementById('ownedChips');
+      ownedChipsEl.innerHTML = '';
+      const ownedEntries = Object.entries(trk.owned || {});
+      if (ownedEntries.length) {
+        ownedEntries.forEach(([uName, cnt]) => {
+          const sp = document.createElement('span');
+          sp.className = 'chip buy';
+          sp.textContent = `${uName} ×${cnt} ✕`;
+          sp.title = 'Bấm để giảm 1 bản';
+          sp.onmousedown = (e) => { e.preventDefault(); ownedAction('remove', uName); };
+          ownedChipsEl.appendChild(sp);
+        });
+      } else {
+        ownedChipsEl.innerHTML = '<span class="muted">Chưa ghi nhận tướng đã mua.</span>';
+      }
+      const evs = (trk.events || []).slice(-3);
+      document.getElementById('trackerEvents').textContent = evs.length ? ('Gần đây: ' + evs.join(' · ')) : '';
+
+      // Plan details
+      const det = document.getElementById('planDetails');
+      if (plan) {
+        const lines = [];
+        if (plan.carry) lines.push(`<div><b>Carry:</b> ${plan.carry}</div>`);
+        if (plan.buy && plan.buy.length) lines.push(`<div><b>Mua:</b> ${plan.buy.join(', ')}</div>`);
+        if (plan.sell && plan.sell.length) lines.push(`<div><b>Bán:</b> ${plan.sell.join(', ')}</div>`);
+        if (plan.in && plan.in.length) lines.push(`<div><b>Vào sân:</b> ${plan.in.join(', ')}</div>`);
+        if (plan.front && plan.front.length) lines.push(`<div><b>Hàng trước:</b> ${plan.front.join(', ')}</div>`);
+        if (plan.items && Object.keys(plan.items).length) {
+          const itemStr = Object.entries(plan.items).map(([k,v]) => `${k}: ${Array.isArray(v)?v.join(' + '):v}`).join(' | ');
+          lines.push(`<div><b>Ghép đồ:</b> ${itemStr}</div>`);
+        }
+        det.innerHTML = lines.join('');
+      } else if (adv.error) {
+        det.innerHTML = `<div style="color:var(--red);">Lỗi AI: ${adv.error}</div>`;
+      } else {
+        det.innerHTML = '<div class="muted">Chưa có gợi ý. Bấm Quét hoặc Demo.</div>';
+      }
+
+      document.getElementById('thinkBox').textContent = adv.think || '';
+
+      // Item Advisor (0ms client-side component crafting + zero-click auto slam guide + anvil banner)
+      const ia = data.item_advice || null;
+      const anvilBanner = document.getElementById('anvilBanner');
+      if (ia && ia.anvil_pick) {
+        const ap = ia.anvil_pick;
+        anvilBanner.style.display = 'block';
+        document.getElementById('anvilPickBadge').textContent = `CHỌN #${ap.pick} · ${ap.item}`;
+        document.getElementById('anvilBannerList').innerHTML = (ap.items || []).map((it, idx) => {
+          const isPick = (idx + 1) === ap.pick;
+          return `<div style="padding:3px 6px;border-radius:6px;margin-bottom:2px;${isPick ? 'background:rgba(56,189,248,0.22);border:1px solid #38bdf8;font-weight:700;' : 'color:#cbd5e1;'}">${idx + 1}) ${it}${isPick ? ' — ' + ap.reason : ''}</div>`;
+        }).join('');
+      } else {
+        anvilBanner.style.display = 'none';
+      }
+
+      if (ia) {
+        const compBtnEl = document.getElementById('compButtons');
+        if (!compBtnEl.dataset.ready) {
+          compBtnEl.innerHTML = '';
+          (ia.components || []).forEach(c => {
+            const b = document.createElement('button');
+            b.className = 'small';
+            b.textContent = `+ ${c.short}`;
+            b.onmousedown = (e) => { e.preventDefault(); itemAction('add', c.en); };
+            compBtnEl.appendChild(b);
+          });
+          compBtnEl.dataset.ready = '1';
+        }
+        renderItemBox(ia, data.top_comps || []);
+
+        const quickItemEl = document.getElementById('quickItemPickChips');
+        const guideItems = (ia.auto_slam_guide || []).flatMap(g => g.items.slice(0, 2).map(it => it.name));
+        const uniqueQuick = [...new Set(guideItems)].slice(0, 6);
+        quickItemEl.innerHTML = '';
+        uniqueQuick.forEach(itName => {
+          const sp = document.createElement('span');
+          sp.className = 'chip';
+          sp.textContent = itName;
+          sp.onmousedown = (e) => { e.preventDefault(); document.getElementById('itemInput').value = itName; runItemHolder(); };
+          quickItemEl.appendChild(sp);
+        });
+      }
+
+      // Top comps
+      const compsEl = document.getElementById('compsList');
+      compsEl.innerHTML = '';
+      (data.top_comps || []).forEach(c => {
+        const div = document.createElement('div');
+        div.className = 'comp-card' + (c.is_locked ? ' locked' : '');
+        const stars = (c.three_star && c.three_star.length) ? ` · 3★: ${c.three_star.join(', ')}` : '';
+        const itemEntries = Object.entries(c.core_items || {}).slice(0, 2)
+          .map(([u, its]) => `<b>${u}</b>: ${its.join(' + ')}`).join('<br/>');
+        const fitLabel = c.fit_level === 'strong' ? 'Khớp mạnh' : (c.fit_level === 'medium' ? 'Khá khớp' : 'Chưa rõ bài');
+        const fitColor = c.fit_level === 'strong' ? '#86efac' : (c.fit_level === 'medium' ? '#7dd3fc' : '#9ca3af');
+        div.innerHTML = `
+          <div class="row between">
+            <span><b>${c.name}</b> <span class="badge">${c.tier}</span> <span class="badge" style="color:${fitColor};">${fitLabel}</span> <span class="muted">${c.playstyle || ''} (${c.score})</span></span>
+            <button class="small" onclick="toggleLock('${c.name.replace(/'/g, "\\'")}', ${!!c.is_locked})">${c.is_locked ? 'Đã khóa' : 'Khóa bài'}</button>
+          </div>
+          <div style="color:#7dd3fc;font-size:11px;margin-top:2px;">${c.match_reason || ''}</div>
+          <div class="muted">Carry: ${c.carry}${stars} · Cần tìm: ${(c.missing_units||[]).slice(0,5).join(', ')}</div>
+          ${itemEntries ? `<div class="muted" style="margin-top:3px;color:#cbd5e1;">Đồ 19.2b:<br/>${itemEntries}</div>` : ''}
+        `;
+        compsEl.appendChild(div);
+      });
+    }
+
+    async function scanNow(skipIfUnchanged = false) {
+      if (scanInFlight) return;
+      const wid = document.getElementById('windowSelect').value;
+      if (!wid) { if (!skipIfUnchanged) alert('Hãy chọn cửa sổ game trước.'); return; }
+      scanInFlight = true;
+      if (!skipIfUnchanged) document.getElementById('metrics').textContent = 'Đang chụp & đọc OCR...';
+      try {
+        const res = await fetch('/api/scan', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ window_id: Number(wid), skip_if_unchanged: skipIfUnchanged, run_llm: true })
+        }).then(x => x.json());
+        if (res.busy) return;
+        if (res.paused) {
+          document.getElementById('metrics').textContent = `Tạm dừng (${res.state?.screen_mode || 'không rõ'}) · OCR ${res.ocr_ms}ms`;
+          renderAll(res);
+          return;
+        }
+        if (res.unchanged) {
+          document.getElementById('metrics').textContent = `Không đổi (OCR ${res.ocr_ms}ms) — Engine cập nhật.`;
+          renderAll(res);
+          return;
+        }
+        const tps = res.tokens_per_sec ? ` · ${res.tokens_per_sec} tok/s` : '';
+        const llmPart = res.llm_ms ? ` · LLM: ${res.llm_ms}ms${tps}` : ' · Engine';
+        document.getElementById('metrics').textContent = `OCR: ${res.ocr_ms}ms${llmPart}`;
+        renderAll(res);
+      } catch (e) {
+        document.getElementById('metrics').textContent = 'Lỗi quét: ' + e;
+      } finally {
+        scanInFlight = false;
+      }
+    }
+
+    async function loadDemo() {
+      document.getElementById('metrics').textContent = 'Đang nạp Demo...';
+      const res = await fetch('/api/demo', { method: 'POST' }).then(x => x.json());
+      document.getElementById('metrics').textContent = 'Demo Round 4-3 · Engine';
+      renderAll(res);
+    }
+
+    async function newGame() {
+      const res = await fetch('/api/new-game', { method: 'POST' }).then(x => x.json());
+      document.getElementById('metrics').textContent = 'Đã đặt lại ván mới.';
+      renderAll(res);
+    }
+
+    async function ownedAction(action, name) {
+      const res = await fetch('/api/owned', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ action, name })
+      }).then(x => x.json());
+      renderAll(res);
+    }
+
+    async function toggleOverlay() {
+      const res = await fetch('/api/overlay/toggle', { method: 'POST' }).then(x => x.json());
+      document.getElementById('overlayBtn').textContent = res.enabled ? 'Overlay: ON' : 'Overlay: OFF';
+    }
+
+    async function toggleAutoPlay() {
+      const res = await fetch('/api/autoplay/toggle', { method: 'POST' }).then(x => x.json());
+      document.getElementById('autoPlayBtn').textContent = res.enabled ? 'Tự chơi: ON' : 'Tự chơi: OFF';
+      document.getElementById('metrics').textContent = res.enabled ? 'Tự chơi ON — cần quyền Accessibility cho Terminal.' : 'Tự chơi OFF';
+    }
+
+    function refreshAutoPlayStatus() {
+      fetch('/api/autoplay').then(x => x.json()).then(res => {
+        document.getElementById('autoPlayBtn').textContent = res.enabled ? 'Tự chơi: ON' : 'Tự chơi: OFF';
+      }).catch(() => {});
+    }
+
+    async function explainPlanAi() {
+      document.getElementById('metrics').textContent = 'Đang nhờ AI giải thích...';
+      const res = await fetch('/api/explain', { method: 'POST' }).then(x => x.json());
+      const box = document.getElementById('thinkBox');
+      const det = document.getElementById('thinkDetails');
+      if (res.explanation) {
+        box.textContent = res.explanation;
+        det.open = true;
+        const tps = res.tokens_per_sec ? ` · ${res.tokens_per_sec} tok/s` : '';
+        document.getElementById('metrics').textContent = `Giải thích AI: ${res.llm_ms || 0}ms${tps}`;
+      } else {
+        box.textContent = res.error ? `Lỗi AI: ${res.error}` : 'AI chưa phản hồi.';
+        det.open = true;
+        document.getElementById('metrics').textContent = 'Không gọi được AI.';
+      }
+    }
+
+    async function adviseCurrent() {
+      const res = await fetch('/api/advise', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({})
+      }).then(x => x.json());
+      const adv = res.advice || {};
+      const tps = adv.tokens_per_sec ? ` · ${adv.tokens_per_sec} tok/s` : '';
+      document.getElementById('metrics').textContent = adv.llm_ms ? `LLM: ${adv.llm_ms}ms${tps}` : 'Đã tính lại (Engine)';
+      renderAll(res);
+    }
+
+    async function buyUnit(name, cost) {
+      const res = await fetch('/api/buy-unit', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ name, cost })
+      }).then(x => x.json());
+      renderAll(res);
+    }
+
+    function renderItemBox(ia, topComps) {
+      const heldEl = document.getElementById('heldItems');
+      const held = ia.held_components || [];
+      heldEl.innerHTML = '';
+      if (held.length) {
+        held.forEach(h => {
+          const sp = document.createElement('span');
+          sp.className = 'chip buy';
+          sp.title = 'Bấm để bỏ';
+          sp.textContent = `${h} ✕`;
+          sp.onmousedown = (e) => { e.preventDefault(); itemAction('remove', h); };
+          heldEl.appendChild(sp);
+        });
+      } else {
+        heldEl.innerHTML = '<span class="muted">Chưa chọn mảnh đồ — xem gợi ý tự động bên dưới:</span>';
+      }
+
+      const craftEl = document.getElementById('craftableList');
+      const craftable = ia.craftable || [];
+      if (craftable.length) {
+        craftEl.innerHTML = craftable.slice(0, 4).map(c => {
+          const tag = c.is_top1 ? '<span class="badge" style="background:#166534;color:#86efac;">BiS #1</span>' : (c.is_bis ? '<span class="badge">Meta</span>' : '');
+          const holderStr = (c.holders && c.holders.length) ? ` → <b>${c.holders.join('/')}</b>` : '';
+          return `<div style="margin-top:3px;">${tag} <b>${c.name}</b> <span class="muted">(${c.vi_name}: ${c.short_recipe || c.recipe.join('+')})</span>${holderStr}</div>`;
+        }).join('');
+      } else {
+        craftEl.innerHTML = '';
+      }
+
+      const slamsEl = document.getElementById('targetSlams');
+      const guide = ia.auto_slam_guide || [];
+      if (guide.length) {
+        slamsEl.innerHTML = '<b>Đồ chuẩn đội #1 (0-click):</b><br/>' + guide.map(g =>
+          `<b>${g.holder}:</b> ` + g.items.map(it => `${it.vi_name} (${it.short_recipe})`).join(' · ')
+        ).join('<br/>');
+      } else {
+        const slams = ia.target_slams || [];
+        slamsEl.innerHTML = slams.length
+          ? '<b>Ưu tiên ghép đội #1:</b> ' + slams.map(s => `${s.name} (${s.short_recipe || ''} → ${s.holder})`).join(' · ')
+          : '';
+      }
+    }
+
+    function computeCraftableClientSide(held, recipeMap, topComps) {
+      const counts = {};
+      held.forEach(h => { counts[h] = (counts[h] || 0) + 1; });
+      const keys = Object.keys(counts).sort();
+      const bisLookup = {};
+      (topComps || []).slice(0, 3).forEach((comp, rank) => {
+        Object.entries(comp.core_items || {}).forEach(([holder, its]) => {
+          its.forEach(it => {
+            const k = it.toLowerCase();
+            if (!bisLookup[k]) bisLookup[k] = [];
+            bisLookup[k].push({ rank, holder });
+          });
+        });
+      });
+      const out = [];
+      const seen = new Set();
+      for (let i = 0; i < keys.length; i++) {
+        for (let j = i; j < keys.length; j++) {
+          const c1 = keys[i], c2 = keys[j];
+          if (c1 === c2 && counts[c1] < 2) continue;
+          const pair = [c1, c2].sort();
+          const rec = recipeMap[pair[0] + '|' + pair[1]];
+          if (!rec || seen.has(rec.name)) continue;
+          seen.add(rec.name);
+          const hits = bisLookup[rec.name.toLowerCase()] || [];
+          const isTop1 = hits.some(h => h.rank === 0);
+          const holders = [...new Set(hits.map(h => h.holder))].slice(0, 3);
+          out.push({
+            name: rec.name,
+            vi_name: rec.vi_name,
+            recipe: pair,
+            short_recipe: rec.short_recipe,
+            is_bis: hits.length > 0,
+            is_top1: isTop1,
+            holders,
+            _score: isTop1 ? 10 : (hits.length > 0 ? 5 : 1),
+          });
+        }
+      }
+      out.sort((a, b) => b._score - a._score || a.name.localeCompare(b.name));
+      return out;
+    }
+
+    async function itemAction(action, item = null) {
+      if (latestData && latestData.item_advice && latestData.item_advice.recipe_map) {
+        const ia = latestData.item_advice;
+        const held = [...(ia.held_components || [])];
+        if (action === 'clear') held.length = 0;
+        else if (action === 'add' && item) held.push(item);
+        else if (action === 'remove' && item) {
+          const idx = held.indexOf(item);
+          if (idx >= 0) held.splice(idx, 1);
+        }
+        ia.held_components = held;
+        ia.craftable = computeCraftableClientSide(held, ia.recipe_map, latestData.top_comps || []);
+        renderItemBox(ia, latestData.top_comps || []);
+      }
+      fetch('/api/items', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ action, item })
+      }).then(x => x.json()).then(res => { latestData = res; }).catch(() => {});
+    }
+
+    async function toggleLock(compName, isLocked) {
+      const res = await fetch('/api/state', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ locked_comp: isLocked ? null : compName })
+      }).then(x => x.json());
+      renderAll(res);
+    }
+
+    function toggleAuto() {
+      const btn = document.getElementById('autoBtn');
+      if (autoTimer) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+        btn.textContent = 'Auto: OFF';
+      } else {
+        autoTimer = setInterval(() => scanNow(true), 400);
+        btn.textContent = 'Auto: 0.4s';
+      }
+    }
+
+    async function runAugment(fastOnly = true) {
+      const lines = document.getElementById('augInput').value.split('\n').map(s => s.trim()).filter(Boolean);
+      const res = await fetch('/api/augment', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ augments: lines, fast_only: fastOnly })
+      }).then(x => x.json());
+      const ms = res.llm_ms != null ? ` (${res.llm_ms}ms)` : '';
+      document.getElementById('augResult').innerHTML = `<div><b>Chọn:</b> #${res.plan?.pick ?? '-'}${ms}</div><pre>${res.think || ''}</pre>`;
+    }
+
+    async function runItemHolder() {
+      const item_name = document.getElementById('itemInput').value.trim();
+      const rawUnits = document.getElementById('itemUnitsInput').value.trim();
+      const units = rawUnits ? rawUnits.split(',').map(s => s.trim()).filter(Boolean) : null;
+      const use_llm = !!document.getElementById('itemUseLlm')?.checked;
+      const res = await fetch('/api/item-holder', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ item_name, units, use_llm })
+      }).then(x => x.json());
+      const ms = res.llm_ms != null ? ` (${res.llm_ms}ms)` : '';
+      document.getElementById('itemResult').innerHTML = `<div><b>Cầm đồ:</b> ${res.plan?.holder || '-'}${ms}</div><pre>${res.think || ''}</pre>`;
+    }
+
+    async function runAsk() {
+      const question = document.getElementById('askInput').value.trim();
+      if (!question) return;
+      document.getElementById('askResult').textContent = 'Đang suy nghĩ...';
+      const res = await fetch('/api/ask', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ question })
+      }).then(x => x.json());
+      document.getElementById('askResult').textContent = res.answer || '';
+    }
+
+    function openRoiPreview() {
+      document.getElementById('roiImg').src = '/api/preview-rois?t=' + Date.now();
+      document.getElementById('roiModal').classList.add('open');
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+      if (e.key === 'r' || e.key === 'R' || e.code === 'Space') {
+        e.preventDefault();
+        scanNow(false);
+      }
+    });
+
+    checkHealth();
+    refreshAutoPlayStatus();
+    refreshWindows(true);
+    fetch('/api/state').then(x => x.json()).then(renderAll).catch(() => {});
+    setInterval(checkHealth, 5000);
+  </script>
+</body>
+</html>

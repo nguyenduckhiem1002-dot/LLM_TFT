@@ -1,0 +1,1601 @@
+{
+  "Ahri": {
+    "items": [
+      "Jeweled Gauntlet",
+      "Mosher Emblem",
+      "Spear of Shojin"
+    ],
+    "items_vi": [
+      "Găng Bảo Thạch",
+      "Mosher Emblem",
+      "Giáo Shojin"
+    ],
+    "recipes": [
+      "Gậy+Găng",
+      "",
+      "Kiếm+Nước Mắt"
+    ],
+    "role": "carry",
+    "comps": [
+      "Ahri Bodyguard",
+      "Ahri Choreographer",
+      "Choreographer Ahri Garen",
+      "Jazz Ahri"
+    ]
+  },
+  "Akali True Damage": {
+    "items": [
+      "Edge of Night",
+      "Hand Of Justice",
+      "Jeweled Gauntlet"
+    ],
+    "items_vi": [
+      "Áo Choàng Bóng Tối",
+      "Bàn Tay Công Lý",
+      "Găng Bảo Thạch"
+    ],
+    "recipes": [
+      "Kiếm+Giáp",
+      "Găng+Nước Mắt",
+      "Gậy+Găng"
+    ],
+    "role": "carry",
+    "comps": [
+      "Senna Akali True Damage Unique Trait"
+    ]
+  },
+  "Alistar": {
+    "items": [
+      "Protector's Vow",
+      "Protector's Vow",
+      "Protector's Vow"
+    ],
+    "items_vi": [
+      "Lời Thề Hộ Vệ",
+      "Lời Thề Hộ Vệ",
+      "Lời Thề Hộ Vệ"
+    ],
+    "recipes": [
+      "Giáp+Nước Mắt",
+      "Giáp+Nước Mắt",
+      "Giáp+Nước Mắt"
+    ],
+    "role": "carry",
+    "comps": [
+      "Alistar Alistar Unique Trait"
+    ]
+  },
+  "Alune": {
+    "items": [
+      "Jeweled Gauntlet",
+      "Morellonomicon",
+      "Void Staff"
+    ],
+    "items_vi": [
+      "Găng Bảo Thạch",
+      "Quỷ Thư Morello",
+      "Trượng Hư Vô"
+    ],
+    "recipes": [
+      "Gậy+Găng",
+      "Đai+Gậy",
+      "Cung+Nước Mắt"
+    ],
+    "role": "carry",
+    "comps": [
+      "Choreographer Ahri Garen",
+      "Dr. Mundo Bodyguard",
+      "Malzahar Amumu Unique Trait",
+      "Prodigy Malzahar"
+    ]
+  },
+  "Amumu": {
+    "items": [
+      "Crownguard",
+      "Gargoyle Stoneplate",
+      "Spirit Visage"
+    ],
+    "items_vi": [
+      "Vương Miện Hoàng Gia",
+      "Thú Tượng Thạch Giáp",
+      "Giáp Tâm Linh"
+    ],
+    "recipes": [
+      "Giáp+Gậy",
+      "Giáp+Áo",
+      "Đai+Nước Mắt"
+    ],
+    "role": "front",
+    "comps": [
+      "Bard Amumu Unique Trait",
+      "Malzahar Amumu Unique Trait",
+      "Prodigy Malzahar",
+      "Senna Akali True Damage Unique Trait"
+    ]
+  },
+  "Annie": {
+    "items": [
+      "Crownguard",
+      "Gargoyle Stoneplate",
+      "Gargoyle Stoneplate"
+    ],
+    "items_vi": [
+      "Vương Miện Hoàng Gia",
+      "Thú Tượng Thạch Giáp",
+      "Thú Tượng Thạch Giáp"
+    ],
+    "recipes": [
+      "Giáp+Gậy",
+      "Giáp+Áo",
+      "Giáp+Áo"
+    ],
+    "role": "carry",
+    "comps": [
+      "Annie Arcanist",
+      "Juggernaut Ashe"
+    ]
+  },
+  "Aphelios": {
+    "items": [
+      "Guinsoo's Rageblade",
+      "Infinity Edge",
+      "Striker's Flail"
+    ],
+    "items_vi": [
+      "Cuồng Đao Guinsoo",
+      "Vô Cực Kiếm",
+      "Chùy Xuyên Phá"
+    ],
+    "recipes": [
+      "Gậy+Cung",
+      "Kiếm+Găng",
+      "Đai+Găng"
+    ],
+    "role": "carry",
+    "comps": [
+      "Aphelios Bodyguard",
+      "Aphelios Dr Mundo Unique Trait",
+      "Dr. Mundo Bodyguard",
+      "Garen Bodyguard"
+    ]
+  },
+  "Ashe": {
+    "items": [
+      "Deathblade",
+      "Infinity Edge",
+      "Last Whisper"
+    ],
+    "items_vi": [
+      "Kiếm Tử Thần",
+      "Vô Cực Kiếm",
+      "Cung Xanh"
+    ],
+    "recipes": [
+      "Kiếm+Kiếm",
+      "Kiếm+Găng",
+      "Cung+Găng"
+    ],
+    "role": "carry",
+    "comps": [
+      "Annie Arcanist",
+      "Juggernaut Ashe",
+      "Renekton Bodyguard"
+    ]
+  },
+  "Aurora": {
+    "items": [
+      "Red Buff",
+      "Spear of Shojin",
+      "Void Staff"
+    ],
+    "items_vi": [
+      "Bùa Đỏ",
+      "Giáo Shojin",
+      "Trượng Hư Vô"
+    ],
+    "recipes": [
+      "Cung+Cung",
+      "Kiếm+Nước Mắt",
+      "Cung+Nước Mắt"
+    ],
+    "role": "carry",
+    "comps": [
+      "Alistar Alistar Unique Trait",
+      "Ionic Spark Jinx"
+    ]
+  },
+  "Bard": {
+    "items": [
+      "Archangel's Staff",
+      "Morellonomicon",
+      "Spear of Shojin"
+    ],
+    "items_vi": [
+      "Trượng Thiên Sứ",
+      "Quỷ Thư Morello",
+      "Giáo Shojin"
+    ],
+    "recipes": [
+      "Gậy+Nước Mắt",
+      "Đai+Gậy",
+      "Kiếm+Nước Mắt"
+    ],
+    "role": "carry",
+    "comps": [
+      "Bard Amumu Unique Trait",
+      "Galio Arcanist"
+    ]
+  },
+  "Braum": {
+    "items": [
+      "Crownguard",
+      "Gargoyle Stoneplate",
+      "Spirit Visage"
+    ],
+    "items_vi": [
+      "Vương Miện Hoàng Gia",
+      "Thú Tượng Thạch Giáp",
+      "Giáp Tâm Linh"
+    ],
+    "recipes": [
+      "Giáp+Gậy",
+      "Giáp+Áo",
+      "Đai+Nước Mắt"
+    ],
+    "role": "front",
+    "comps": [
+      "Draven Arcanist",
+      "Draven Demon Vision",
+      "Draven Frontman",
+      "Trickshot Draven"
+    ]
+  },
+  "Briar": {
+    "items": [
+      "Deathblade",
+      "Sterak's Gage",
+      "Titan's Resolve"
+    ],
+    "items_vi": [
+      "Kiếm Tử Thần",
+      "Móng Vuốt Sterak",
+      "Quyền Năng Khổng Lồ"
+    ],
+    "recipes": [
+      "Kiếm+Kiếm",
+      "Kiếm+Đai",
+      "Giáp+Cung"
+    ],
+    "role": "front",
+    "comps": [
+      "Slayer Viego",
+      "Viego Amumu Unique Trait"
+    ]
+  },
+  "Dr. Mundo": {
+    "items": [
+      "Gargoyle Stoneplate",
+      "Spirit Visage",
+      "Warmog's Armor"
+    ],
+    "items_vi": [
+      "Thú Tượng Thạch Giáp",
+      "Giáp Tâm Linh",
+      "Giáp Máu Warmog"
+    ],
+    "recipes": [
+      "Giáp+Áo",
+      "Đai+Nước Mắt",
+      "Đai+Đai"
+    ],
+    "role": "front",
+    "comps": [
+      "Aphelios Bodyguard",
+      "Aphelios Dr Mundo Unique Trait",
+      "Dr. Mundo Bodyguard",
+      "Garen Bodyguard"
+    ]
+  },
+  "Draven": {
+    "items": [
+      "Infinity Edge",
+      "Spear of Shojin",
+      "Striker's Flail"
+    ],
+    "items_vi": [
+      "Vô Cực Kiếm",
+      "Giáo Shojin",
+      "Chùy Xuyên Phá"
+    ],
+    "recipes": [
+      "Kiếm+Găng",
+      "Kiếm+Nước Mắt",
+      "Đai+Găng"
+    ],
+    "role": "carry",
+    "comps": [
+      "Draven Arcanist",
+      "Draven Demon Vision",
+      "Draven Frontman",
+      "Trickshot Draven"
+    ]
+  },
+  "Ekko": {
+    "items": [
+      "Evenshroud",
+      "Ionic Spark",
+      "Sunfire Cape"
+    ],
+    "items_vi": [
+      "Giáp Vai Nguyệt Thần",
+      "Nỏ Sét",
+      "Giáp Lửa"
+    ],
+    "recipes": [
+      "Đai+Áo",
+      "Gậy+Áo",
+      "Giáp+Đai"
+    ],
+    "role": "front",
+    "comps": [
+      "Evelynn Bodyguard",
+      "Evelynn Juggernaut",
+      "Malzahar Amumu Unique Trait",
+      "Prodigy Malzahar"
+    ]
+  },
+  "Evelynn": {
+    "items": [
+      "Nashor's Tooth",
+      "Rabadon's Deathcap",
+      "Striker's Flail"
+    ],
+    "items_vi": [
+      "Nanh Nashor",
+      "Mũ Phù Thủy Rabadon",
+      "Chùy Xuyên Phá"
+    ],
+    "recipes": [
+      "Đai+Cung",
+      "Gậy+Gậy",
+      "Đai+Găng"
+    ],
+    "role": "carry",
+    "comps": [
+      "Evelynn Bodyguard",
+      "Evelynn Juggernaut",
+      "Renegade Qiyana",
+      "Seraphine Juggernaut"
+    ]
+  },
+  "Ezreal": {
+    "items": [
+      "Blue Buff",
+      "Deathblade",
+      "Infinity Edge"
+    ],
+    "items_vi": [
+      "Bùa Xanh",
+      "Kiếm Tử Thần",
+      "Vô Cực Kiếm"
+    ],
+    "recipes": [
+      "Nước Mắt+Nước Mắt",
+      "Kiếm+Kiếm",
+      "Kiếm+Găng"
+    ],
+    "role": "carry",
+    "comps": [
+      "Ezreal Bodyguard"
+    ]
+  },
+  "Galio": {
+    "items": [
+      "Crownguard",
+      "Gargoyle Stoneplate",
+      "Spirit Visage"
+    ],
+    "items_vi": [
+      "Vương Miện Hoàng Gia",
+      "Thú Tượng Thạch Giáp",
+      "Giáp Tâm Linh"
+    ],
+    "recipes": [
+      "Giáp+Gậy",
+      "Giáp+Áo",
+      "Đai+Nước Mắt"
+    ],
+    "role": "front",
+    "comps": [
+      "Bard Amumu Unique Trait",
+      "Ezreal Bodyguard",
+      "Galio Arcanist",
+      "Renekton Bodyguard"
+    ]
+  },
+  "Garen": {
+    "items": [
+      "Gargoyle Stoneplate",
+      "Sterak's Gage",
+      "Sterak's Gage"
+    ],
+    "items_vi": [
+      "Thú Tượng Thạch Giáp",
+      "Móng Vuốt Sterak",
+      "Móng Vuốt Sterak"
+    ],
+    "recipes": [
+      "Giáp+Áo",
+      "Kiếm+Đai",
+      "Kiếm+Đai"
+    ],
+    "role": "front",
+    "comps": [
+      "Ahri Bodyguard",
+      "Ahri Choreographer",
+      "Choreographer Ahri Garen",
+      "Garen Bodyguard"
+    ]
+  },
+  "Gragas": {
+    "items": [
+      "Evenshroud",
+      "Ionic Spark",
+      "Sunfire Cape"
+    ],
+    "items_vi": [
+      "Giáp Vai Nguyệt Thần",
+      "Nỏ Sét",
+      "Giáp Lửa"
+    ],
+    "recipes": [
+      "Đai+Áo",
+      "Gậy+Áo",
+      "Giáp+Đai"
+    ],
+    "role": "front",
+    "comps": [
+      "Evelynn Bodyguard",
+      "Evelynn Juggernaut",
+      "Renegade Qiyana",
+      "Seraphine Juggernaut"
+    ]
+  },
+  "Graves": {
+    "items": [
+      "Hand Of Justice",
+      "Sterak's Gage",
+      "Striker's Flail"
+    ],
+    "items_vi": [
+      "Bàn Tay Công Lý",
+      "Móng Vuốt Sterak",
+      "Chùy Xuyên Phá"
+    ],
+    "recipes": [
+      "Găng+Nước Mắt",
+      "Kiếm+Đai",
+      "Đai+Găng"
+    ],
+    "role": "carry",
+    "comps": [
+      "Juggernaut Vayne",
+      "Vayne Demon Vision",
+      "Vayne Juggernaut",
+      "Yuumi Encore"
+    ]
+  },
+  "Gwen": {
+    "items": [
+      "Hand Of Justice",
+      "Jeweled Gauntlet",
+      "Striker's Flail"
+    ],
+    "items_vi": [
+      "Bàn Tay Công Lý",
+      "Găng Bảo Thạch",
+      "Chùy Xuyên Phá"
+    ],
+    "recipes": [
+      "Găng+Nước Mắt",
+      "Gậy+Găng",
+      "Đai+Găng"
+    ],
+    "role": "front",
+    "comps": [
+      "Ionic Spark Jinx",
+      "Shyvana Bodyguard",
+      "Shyvana Frontman"
+    ]
+  },
+  "Janna": {
+    "items": [
+      "Heavenscale Heavenly Prayer",
+      "Morellonomicon",
+      "Spear of Shojin"
+    ],
+    "items_vi": [
+      "Heavenscale Heavenly Prayer",
+      "Quỷ Thư Morello",
+      "Giáo Shojin"
+    ],
+    "recipes": [
+      "",
+      "Đai+Gậy",
+      "Kiếm+Nước Mắt"
+    ],
+    "role": "carry",
+    "comps": [
+      "Xayah Bodyguard"
+    ]
+  },
+  "Jax": {
+    "items": [
+      "Bloodthirster",
+      "Spear of Shojin",
+      "Titan's Resolve"
+    ],
+    "items_vi": [
+      "Huyết Kiếm",
+      "Giáo Shojin",
+      "Quyền Năng Khổng Lồ"
+    ],
+    "recipes": [
+      "Kiếm+Áo",
+      "Kiếm+Nước Mắt",
+      "Giáp+Cung"
+    ],
+    "role": "carry",
+    "comps": [
+      "Bodyguard Jax",
+      "Seraphine Bodyguard"
+    ]
+  },
+  "Jhin": {
+    "items": [
+      "Infinity Edge",
+      "Last Whisper",
+      "Slayer Emblem"
+    ],
+    "items_vi": [
+      "Vô Cực Kiếm",
+      "Cung Xanh",
+      "Slayer Emblem"
+    ],
+    "recipes": [
+      "Kiếm+Găng",
+      "Cung+Găng",
+      ""
+    ],
+    "role": "carry",
+    "comps": [
+      "Classical Thresh",
+      "Jhin Arcanist"
+    ]
+  },
+  "Jinx": {
+    "items": [
+      "Guinsoo's Rageblade",
+      "Infinity Edge",
+      "Last Whisper"
+    ],
+    "items_vi": [
+      "Cuồng Đao Guinsoo",
+      "Vô Cực Kiếm",
+      "Cung Xanh"
+    ],
+    "recipes": [
+      "Gậy+Cung",
+      "Kiếm+Găng",
+      "Cung+Găng"
+    ],
+    "role": "carry",
+    "comps": [
+      "Ionic Spark Jinx",
+      "Jazz Jinx",
+      "Jinx Arcanist",
+      "Shyvana Bodyguard"
+    ]
+  },
+  "K'Sante": {
+    "items": [
+      "Evenshroud",
+      "Protector's Vow",
+      "Sunfire Cape"
+    ],
+    "items_vi": [
+      "Giáp Vai Nguyệt Thần",
+      "Lời Thề Hộ Vệ",
+      "Giáp Lửa"
+    ],
+    "recipes": [
+      "Đai+Áo",
+      "Giáp+Nước Mắt",
+      "Giáp+Đai"
+    ],
+    "role": "front",
+    "comps": [
+      "Aphelios Bodyguard",
+      "Aphelios Dr Mundo Unique Trait",
+      "Renekton Bodyguard"
+    ]
+  },
+  "Kai'Sa": {
+    "items": [
+      "Guinsoo's Rageblade",
+      "Kraken's Fury",
+      "Last Whisper"
+    ],
+    "items_vi": [
+      "Cuồng Đao Guinsoo",
+      "Cuồng Nộ Kraken",
+      "Cung Xanh"
+    ],
+    "recipes": [
+      "Gậy+Cung",
+      "Áo+Cung",
+      "Cung+Găng"
+    ],
+    "role": "carry",
+    "comps": [
+      "Draven Arcanist",
+      "Draven Demon Vision",
+      "Draven Frontman",
+      "Trickshot Draven"
+    ]
+  },
+  "Kayle": {
+    "items": [
+      "Guinsoo's Rageblade",
+      "Jeweled Gauntlet",
+      "Striker's Flail"
+    ],
+    "items_vi": [
+      "Cuồng Đao Guinsoo",
+      "Găng Bảo Thạch",
+      "Chùy Xuyên Phá"
+    ],
+    "recipes": [
+      "Gậy+Cung",
+      "Gậy+Găng",
+      "Đai+Găng"
+    ],
+    "role": "carry",
+    "comps": [
+      "Kayle Arcanist",
+      "Mordekaiser Choreographer",
+      "Mordekaiser Juggernaut",
+      "Swiftstriker Kayle"
+    ]
+  },
+  "Kobuko": {
+    "items": [
+      "Gargoyle Stoneplate",
+      "Gargoyle Stoneplate",
+      "Spirit Visage"
+    ],
+    "items_vi": [
+      "Thú Tượng Thạch Giáp",
+      "Thú Tượng Thạch Giáp",
+      "Giáp Tâm Linh"
+    ],
+    "recipes": [
+      "Giáp+Áo",
+      "Giáp+Áo",
+      "Đai+Nước Mắt"
+    ],
+    "role": "front",
+    "comps": [
+      "Seraphine Arcanist"
+    ]
+  },
+  "Lee Sin": {
+    "items": [
+      "Bloodthirster",
+      "Edge of Night",
+      "Sterak's Gage"
+    ],
+    "items_vi": [
+      "Huyết Kiếm",
+      "Áo Choàng Bóng Tối",
+      "Móng Vuốt Sterak"
+    ],
+    "recipes": [
+      "Kiếm+Áo",
+      "Kiếm+Giáp",
+      "Kiếm+Đai"
+    ],
+    "role": "flex",
+    "comps": [
+      "Xayah Bodyguard"
+    ]
+  },
+  "Leona": {
+    "items": [
+      "Crownguard",
+      "Gargoyle Stoneplate",
+      "Spirit Visage"
+    ],
+    "items_vi": [
+      "Vương Miện Hoàng Gia",
+      "Thú Tượng Thạch Giáp",
+      "Giáp Tâm Linh"
+    ],
+    "recipes": [
+      "Giáp+Gậy",
+      "Giáp+Áo",
+      "Đai+Nước Mắt"
+    ],
+    "role": "front",
+    "comps": [
+      "Ahri Bodyguard",
+      "Ahri Choreographer",
+      "Choreographer Ahri Garen",
+      "Jazz Ahri"
+    ]
+  },
+  "Lillia": {
+    "items": [
+      "Needlessly Large Rod"
+    ],
+    "items_vi": [
+      "Needlessly Large Rod"
+    ],
+    "recipes": [
+      ""
+    ],
+    "role": "front",
+    "comps": [
+      "Bodyguard Jax"
+    ]
+  },
+  "Locke": {
+    "items": [
+      "Edge of Night",
+      "Hand Of Justice",
+      "Jeweled Gauntlet"
+    ],
+    "items_vi": [
+      "Áo Choàng Bóng Tối",
+      "Bàn Tay Công Lý",
+      "Găng Bảo Thạch"
+    ],
+    "recipes": [
+      "Kiếm+Giáp",
+      "Găng+Nước Mắt",
+      "Gậy+Găng"
+    ],
+    "role": "carry",
+    "comps": [
+      "Alistar Alistar Unique Trait",
+      "Kayle Arcanist",
+      "Mordekaiser Juggernaut",
+      "Swiftstriker Kayle"
+    ]
+  },
+  "Lucian": {
+    "items": [
+      "Infinity Edge",
+      "Last Whisper",
+      "Spear of Shojin"
+    ],
+    "items_vi": [
+      "Vô Cực Kiếm",
+      "Cung Xanh",
+      "Giáo Shojin"
+    ],
+    "recipes": [
+      "Kiếm+Găng",
+      "Cung+Găng",
+      "Kiếm+Nước Mắt"
+    ],
+    "role": "carry",
+    "comps": [
+      "Ezreal Bodyguard",
+      "Galio Arcanist"
+    ]
+  },
+  "Lulu": {
+    "items": [
+      "Archangel's Staff",
+      "Blue Buff",
+      "Spear of Shojin"
+    ],
+    "items_vi": [
+      "Trượng Thiên Sứ",
+      "Bùa Xanh",
+      "Giáo Shojin"
+    ],
+    "recipes": [
+      "Gậy+Nước Mắt",
+      "Nước Mắt+Nước Mắt",
+      "Kiếm+Nước Mắt"
+    ],
+    "role": "carry",
+    "comps": [
+      "Annie Arcanist",
+      "Juggernaut Ashe"
+    ]
+  },
+  "Malzahar": {
+    "items": [
+      "Jeweled Gauntlet",
+      "Rabadon's Deathcap",
+      "Striker's Flail"
+    ],
+    "items_vi": [
+      "Găng Bảo Thạch",
+      "Mũ Phù Thủy Rabadon",
+      "Chùy Xuyên Phá"
+    ],
+    "recipes": [
+      "Gậy+Găng",
+      "Gậy+Gậy",
+      "Đai+Găng"
+    ],
+    "role": "carry",
+    "comps": [
+      "Malzahar Amumu Unique Trait",
+      "Prodigy Malzahar"
+    ]
+  },
+  "Mel": {
+    "items": [
+      "Morellonomicon",
+      "Spear of Shojin",
+      "Void Staff"
+    ],
+    "items_vi": [
+      "Quỷ Thư Morello",
+      "Giáo Shojin",
+      "Trượng Hư Vô"
+    ],
+    "recipes": [
+      "Đai+Gậy",
+      "Kiếm+Nước Mắt",
+      "Cung+Nước Mắt"
+    ],
+    "role": "carry",
+    "comps": [
+      "Alistar Alistar Unique Trait",
+      "Bard Amumu Unique Trait",
+      "Classical Thresh",
+      "Jazz Jinx"
+    ]
+  },
+  "Miss Fortune": {
+    "items": [
+      "Deathblade",
+      "Last Whisper",
+      "Spear of Shojin"
+    ],
+    "items_vi": [
+      "Kiếm Tử Thần",
+      "Cung Xanh",
+      "Giáo Shojin"
+    ],
+    "recipes": [
+      "Kiếm+Kiếm",
+      "Cung+Găng",
+      "Kiếm+Nước Mắt"
+    ],
+    "role": "flex",
+    "comps": [
+      "Shyvana Bodyguard",
+      "Shyvana Frontman"
+    ]
+  },
+  "Mordekaiser": {
+    "items": [
+      "Bloodthirster",
+      "Edge of Night",
+      "Guinsoo's Rageblade"
+    ],
+    "items_vi": [
+      "Huyết Kiếm",
+      "Áo Choàng Bóng Tối",
+      "Cuồng Đao Guinsoo"
+    ],
+    "recipes": [
+      "Kiếm+Áo",
+      "Kiếm+Giáp",
+      "Gậy+Cung"
+    ],
+    "role": "carry",
+    "comps": [
+      "Mordekaiser Arcanist",
+      "Mordekaiser Choreographer",
+      "Mordekaiser Juggernaut",
+      "Pentakill Mordekaiser"
+    ]
+  },
+  "Nasus": {
+    "items": [
+      "Crownguard",
+      "Spirit Visage",
+      "Warmog's Armor"
+    ],
+    "items_vi": [
+      "Vương Miện Hoàng Gia",
+      "Giáp Tâm Linh",
+      "Giáp Máu Warmog"
+    ],
+    "recipes": [
+      "Giáp+Gậy",
+      "Đai+Nước Mắt",
+      "Đai+Đai"
+    ],
+    "role": "front",
+    "comps": [
+      "Bodyguard Jax",
+      "Ezreal Bodyguard",
+      "Seraphine Bodyguard"
+    ]
+  },
+  "Neeko": {
+    "items": [
+      "Jeweled Gauntlet",
+      "Spear of Shojin",
+      "Striker's Flail"
+    ],
+    "items_vi": [
+      "Găng Bảo Thạch",
+      "Giáo Shojin",
+      "Chùy Xuyên Phá"
+    ],
+    "recipes": [
+      "Gậy+Găng",
+      "Kiếm+Nước Mắt",
+      "Đai+Găng"
+    ],
+    "role": "flex",
+    "comps": [
+      "Seraphine Juggernaut"
+    ]
+  },
+  "Nidalee": {
+    "items": [
+      "Hand Of Justice",
+      "Jeweled Gauntlet",
+      "Spear of Shojin"
+    ],
+    "items_vi": [
+      "Bàn Tay Công Lý",
+      "Găng Bảo Thạch",
+      "Giáo Shojin"
+    ],
+    "recipes": [
+      "Găng+Nước Mắt",
+      "Gậy+Găng",
+      "Kiếm+Nước Mắt"
+    ],
+    "role": "flex",
+    "comps": [
+      "Dr. Mundo Bodyguard",
+      "Garen Bodyguard"
+    ]
+  },
+  "Nunu": {
+    "items": [
+      "Adaptive Helm",
+      "Morellonomicon",
+      "Void Staff"
+    ],
+    "items_vi": [
+      "Mũ Thích Nghi",
+      "Quỷ Thư Morello",
+      "Trượng Hư Vô"
+    ],
+    "recipes": [
+      "Áo+Nước Mắt",
+      "Đai+Gậy",
+      "Cung+Nước Mắt"
+    ],
+    "role": "flex",
+    "comps": [
+      "Zeri Bodyguard"
+    ]
+  },
+  "Pyke": {
+    "items": [
+      "Edge of Night",
+      "Hand Of Justice",
+      "Sterak's Gage"
+    ],
+    "items_vi": [
+      "Áo Choàng Bóng Tối",
+      "Bàn Tay Công Lý",
+      "Móng Vuốt Sterak"
+    ],
+    "recipes": [
+      "Kiếm+Giáp",
+      "Găng+Nước Mắt",
+      "Kiếm+Đai"
+    ],
+    "role": "carry",
+    "comps": [
+      "Juggernaut Vayne",
+      "Vayne Demon Vision"
+    ]
+  },
+  "Qiyana": {
+    "items": [
+      "Edge of Night",
+      "Hand Of Justice",
+      "Infinity Edge"
+    ],
+    "items_vi": [
+      "Áo Choàng Bóng Tối",
+      "Bàn Tay Công Lý",
+      "Vô Cực Kiếm"
+    ],
+    "recipes": [
+      "Kiếm+Giáp",
+      "Găng+Nước Mắt",
+      "Kiếm+Găng"
+    ],
+    "role": "carry",
+    "comps": [
+      "Evelynn Bodyguard",
+      "Evelynn Juggernaut",
+      "Renegade Qiyana"
+    ]
+  },
+  "Rell": {
+    "items": [
+      "Crownguard",
+      "Gargoyle Stoneplate",
+      "Spirit Visage"
+    ],
+    "items_vi": [
+      "Vương Miện Hoàng Gia",
+      "Thú Tượng Thạch Giáp",
+      "Giáp Tâm Linh"
+    ],
+    "recipes": [
+      "Giáp+Gậy",
+      "Giáp+Áo",
+      "Đai+Nước Mắt"
+    ],
+    "role": "front",
+    "comps": [
+      "Xayah Encore"
+    ]
+  },
+  "Renekton": {
+    "items": [
+      "Hand Of Justice",
+      "Infinity Edge",
+      "Sterak's Gage"
+    ],
+    "items_vi": [
+      "Bàn Tay Công Lý",
+      "Vô Cực Kiếm",
+      "Móng Vuốt Sterak"
+    ],
+    "recipes": [
+      "Găng+Nước Mắt",
+      "Kiếm+Găng",
+      "Kiếm+Đai"
+    ],
+    "role": "carry",
+    "comps": [
+      "Renekton Bodyguard"
+    ]
+  },
+  "Senna": {
+    "items": [
+      "Infinity Edge",
+      "Spear of Shojin",
+      "Spear of Shojin"
+    ],
+    "items_vi": [
+      "Vô Cực Kiếm",
+      "Giáo Shojin",
+      "Giáo Shojin"
+    ],
+    "recipes": [
+      "Kiếm+Găng",
+      "Kiếm+Nước Mắt",
+      "Kiếm+Nước Mắt"
+    ],
+    "role": "carry",
+    "comps": [
+      "Senna Akali True Damage Unique Trait",
+      "Senna Amumu Unique Trait"
+    ]
+  },
+  "Seraphine": {
+    "items": [
+      "Morellonomicon",
+      "Spear of Shojin",
+      "Void Staff"
+    ],
+    "items_vi": [
+      "Quỷ Thư Morello",
+      "Giáo Shojin",
+      "Trượng Hư Vô"
+    ],
+    "recipes": [
+      "Đai+Gậy",
+      "Kiếm+Nước Mắt",
+      "Cung+Nước Mắt"
+    ],
+    "role": "carry",
+    "comps": [
+      "Bodyguard Jax",
+      "Seraphine Arcanist",
+      "Seraphine Bodyguard",
+      "Seraphine Juggernaut"
+    ]
+  },
+  "Shyvana": {
+    "items": [
+      "Gargoyle Stoneplate",
+      "Spirit Visage",
+      "Spirit Visage"
+    ],
+    "items_vi": [
+      "Thú Tượng Thạch Giáp",
+      "Giáp Tâm Linh",
+      "Giáp Tâm Linh"
+    ],
+    "recipes": [
+      "Giáp+Áo",
+      "Đai+Nước Mắt",
+      "Đai+Nước Mắt"
+    ],
+    "role": "front",
+    "comps": [
+      "Ionic Spark Jinx",
+      "Jazz Jinx",
+      "Jinx Arcanist",
+      "Shyvana Bodyguard"
+    ]
+  },
+  "Smeech": {
+    "items": [
+      "Bloodthirster",
+      "Sterak's Gage",
+      "Titan's Resolve"
+    ],
+    "items_vi": [
+      "Huyết Kiếm",
+      "Móng Vuốt Sterak",
+      "Quyền Năng Khổng Lồ"
+    ],
+    "recipes": [
+      "Kiếm+Áo",
+      "Kiếm+Đai",
+      "Giáp+Cung"
+    ],
+    "role": "flex",
+    "comps": [
+      "Jinx Arcanist"
+    ]
+  },
+  "Swain": {
+    "items": [
+      "Gargoyle Stoneplate",
+      "Protector's Vow",
+      "Warmog's Armor"
+    ],
+    "items_vi": [
+      "Thú Tượng Thạch Giáp",
+      "Lời Thề Hộ Vệ",
+      "Giáp Máu Warmog"
+    ],
+    "recipes": [
+      "Giáp+Áo",
+      "Giáp+Nước Mắt",
+      "Đai+Đai"
+    ],
+    "role": "front",
+    "comps": [
+      "Draven Frontman",
+      "Galio Arcanist",
+      "Trickshot Draven"
+    ]
+  },
+  "Taliyah": {
+    "items": [
+      "Jeweled Gauntlet",
+      "Rabadon's Deathcap",
+      "Spear of Shojin"
+    ],
+    "items_vi": [
+      "Găng Bảo Thạch",
+      "Mũ Phù Thủy Rabadon",
+      "Giáo Shojin"
+    ],
+    "recipes": [
+      "Gậy+Găng",
+      "Gậy+Gậy",
+      "Kiếm+Nước Mắt"
+    ],
+    "role": "flex",
+    "comps": [
+      "Yuumi Encore",
+      "Zac Arcanist"
+    ]
+  },
+  "Taric": {
+    "items": [
+      "Gargoyle Stoneplate",
+      "Spirit Visage",
+      "Warmog's Armor"
+    ],
+    "items_vi": [
+      "Thú Tượng Thạch Giáp",
+      "Giáp Tâm Linh",
+      "Giáp Máu Warmog"
+    ],
+    "recipes": [
+      "Giáp+Áo",
+      "Đai+Nước Mắt",
+      "Đai+Đai"
+    ],
+    "role": "front",
+    "comps": [
+      "Juggernaut Ashe"
+    ]
+  },
+  "Teemo": {
+    "items": [
+      "Jeweled Gauntlet",
+      "Spear of Shojin",
+      "Striker's Flail"
+    ],
+    "items_vi": [
+      "Găng Bảo Thạch",
+      "Giáo Shojin",
+      "Chùy Xuyên Phá"
+    ],
+    "recipes": [
+      "Gậy+Găng",
+      "Kiếm+Nước Mắt",
+      "Đai+Găng"
+    ],
+    "role": "flex",
+    "comps": [
+      "Seraphine Arcanist"
+    ]
+  },
+  "Thresh": {
+    "items": [
+      "Gargoyle Stoneplate",
+      "Spirit Visage",
+      "Spirit Visage"
+    ],
+    "items_vi": [
+      "Thú Tượng Thạch Giáp",
+      "Giáp Tâm Linh",
+      "Giáp Tâm Linh"
+    ],
+    "recipes": [
+      "Giáp+Áo",
+      "Đai+Nước Mắt",
+      "Đai+Nước Mắt"
+    ],
+    "role": "front",
+    "comps": [
+      "Classical Thresh",
+      "Jhin Arcanist"
+    ]
+  },
+  "Twisted Fate": {
+    "items": [
+      "Guinsoo's Rageblade",
+      "Hextech Gunblade",
+      "Jeweled Gauntlet"
+    ],
+    "items_vi": [
+      "Cuồng Đao Guinsoo",
+      "Kiếm Súng Hextech",
+      "Găng Bảo Thạch"
+    ],
+    "recipes": [
+      "Gậy+Cung",
+      "Kiếm+Gậy",
+      "Gậy+Găng"
+    ],
+    "role": "carry",
+    "comps": [
+      "Trickshot Vayne",
+      "Vayne Illbeats"
+    ]
+  },
+  "Vayne": {
+    "items": [
+      "Guinsoo's Rageblade",
+      "Kraken's Fury",
+      "Last Whisper"
+    ],
+    "items_vi": [
+      "Cuồng Đao Guinsoo",
+      "Cuồng Nộ Kraken",
+      "Cung Xanh"
+    ],
+    "recipes": [
+      "Gậy+Cung",
+      "Áo+Cung",
+      "Cung+Găng"
+    ],
+    "role": "carry",
+    "comps": [
+      "Draven Arcanist",
+      "Draven Demon Vision",
+      "Juggernaut Vayne",
+      "Trickshot Vayne"
+    ]
+  },
+  "Vi": {
+    "items": [
+      "Bloodthirster",
+      "Sterak's Gage",
+      "Titan's Resolve"
+    ],
+    "items_vi": [
+      "Huyết Kiếm",
+      "Móng Vuốt Sterak",
+      "Quyền Năng Khổng Lồ"
+    ],
+    "recipes": [
+      "Kiếm+Áo",
+      "Kiếm+Đai",
+      "Giáp+Cung"
+    ],
+    "role": "flex",
+    "comps": [
+      "Zeri Bodyguard"
+    ]
+  },
+  "Viego": {
+    "items": [
+      "Deathblade",
+      "Infinity Edge",
+      "Striker's Flail"
+    ],
+    "items_vi": [
+      "Kiếm Tử Thần",
+      "Vô Cực Kiếm",
+      "Chùy Xuyên Phá"
+    ],
+    "recipes": [
+      "Kiếm+Kiếm",
+      "Kiếm+Găng",
+      "Đai+Găng"
+    ],
+    "role": "carry",
+    "comps": [
+      "Slayer Viego",
+      "Viego Amumu Unique Trait"
+    ]
+  },
+  "Vladimir": {
+    "items": [
+      "Blue Buff",
+      "Morellonomicon",
+      "Slayer Emblem"
+    ],
+    "items_vi": [
+      "Bùa Xanh",
+      "Quỷ Thư Morello",
+      "Slayer Emblem"
+    ],
+    "recipes": [
+      "Nước Mắt+Nước Mắt",
+      "Đai+Gậy",
+      ""
+    ],
+    "role": "carry",
+    "comps": [
+      "Classical Thresh",
+      "Jhin Arcanist"
+    ]
+  },
+  "Wukong": {
+    "items": [
+      "Gargoyle Stoneplate",
+      "Heavenscale Heavenly Prayer",
+      "Spirit Visage"
+    ],
+    "items_vi": [
+      "Thú Tượng Thạch Giáp",
+      "Heavenscale Heavenly Prayer",
+      "Giáp Tâm Linh"
+    ],
+    "recipes": [
+      "Giáp+Áo",
+      "",
+      "Đai+Nước Mắt"
+    ],
+    "role": "front",
+    "comps": [
+      "Xayah Bodyguard",
+      "Xayah Encore"
+    ]
+  },
+  "Xayah": {
+    "items": [
+      "Heavenscale Heavenly Prayer",
+      "Infinity Edge",
+      "Spear of Shojin"
+    ],
+    "items_vi": [
+      "Heavenscale Heavenly Prayer",
+      "Vô Cực Kiếm",
+      "Giáo Shojin"
+    ],
+    "recipes": [
+      "",
+      "Kiếm+Găng",
+      "Kiếm+Nước Mắt"
+    ],
+    "role": "carry",
+    "comps": [
+      "Xayah Bodyguard",
+      "Xayah Encore"
+    ]
+  },
+  "Yasuo": {
+    "items": [
+      "Hand Of Justice",
+      "Infinity Edge",
+      "Last Whisper"
+    ],
+    "items_vi": [
+      "Bàn Tay Công Lý",
+      "Vô Cực Kiếm",
+      "Cung Xanh"
+    ],
+    "recipes": [
+      "Găng+Nước Mắt",
+      "Kiếm+Găng",
+      "Cung+Găng"
+    ],
+    "role": "carry",
+    "comps": [
+      "Senna Akali True Damage Unique Trait",
+      "Senna Amumu Unique Trait",
+      "Slayer Viego",
+      "Viego Amumu Unique Trait"
+    ]
+  },
+  "Yone": {
+    "items": [
+      "Bloodthirster",
+      "Edge of Night",
+      "Sterak's Gage"
+    ],
+    "items_vi": [
+      "Huyết Kiếm",
+      "Áo Choàng Bóng Tối",
+      "Móng Vuốt Sterak"
+    ],
+    "recipes": [
+      "Kiếm+Áo",
+      "Kiếm+Giáp",
+      "Kiếm+Đai"
+    ],
+    "role": "flex",
+    "comps": [
+      "Aphelios Bodyguard",
+      "Aphelios Dr Mundo Unique Trait"
+    ]
+  },
+  "Yorick": {
+    "items": [
+      "Gargoyle Stoneplate",
+      "Spirit Visage",
+      "Warmog's Armor"
+    ],
+    "items_vi": [
+      "Thú Tượng Thạch Giáp",
+      "Giáp Tâm Linh",
+      "Giáp Máu Warmog"
+    ],
+    "recipes": [
+      "Giáp+Áo",
+      "Đai+Nước Mắt",
+      "Đai+Đai"
+    ],
+    "role": "front",
+    "comps": [
+      "Kayle Arcanist",
+      "Mordekaiser Arcanist",
+      "Mordekaiser Choreographer",
+      "Mordekaiser Juggernaut"
+    ]
+  },
+  "Yuumi": {
+    "items": [
+      "Jeweled Gauntlet",
+      "Spear of Shojin",
+      "Striker's Flail"
+    ],
+    "items_vi": [
+      "Găng Bảo Thạch",
+      "Giáo Shojin",
+      "Chùy Xuyên Phá"
+    ],
+    "recipes": [
+      "Gậy+Găng",
+      "Kiếm+Nước Mắt",
+      "Đai+Găng"
+    ],
+    "role": "carry",
+    "comps": [
+      "Ahri Bodyguard",
+      "Ahri Choreographer",
+      "Jazz Ahri",
+      "Jazz Jinx"
+    ]
+  },
+  "Zac": {
+    "items": [
+      "Gargoyle Stoneplate",
+      "Spirit Visage",
+      "Warmog's Armor"
+    ],
+    "items_vi": [
+      "Thú Tượng Thạch Giáp",
+      "Giáp Tâm Linh",
+      "Giáp Máu Warmog"
+    ],
+    "recipes": [
+      "Giáp+Áo",
+      "Đai+Nước Mắt",
+      "Đai+Đai"
+    ],
+    "role": "front",
+    "comps": [
+      "Annie Arcanist",
+      "Juggernaut Vayne",
+      "Trickshot Vayne",
+      "Vayne Demon Vision"
+    ]
+  },
+  "Zeri": {
+    "items": [
+      "Infinity Edge",
+      "Mosher Emblem",
+      "Spear of Shojin"
+    ],
+    "items_vi": [
+      "Vô Cực Kiếm",
+      "Mosher Emblem",
+      "Giáo Shojin"
+    ],
+    "recipes": [
+      "Kiếm+Găng",
+      "",
+      "Kiếm+Nước Mắt"
+    ],
+    "role": "carry",
+    "comps": [
+      "Zeri Bodyguard"
+    ]
+  },
+  "Ziggs": {
+    "items": [
+      "Giant Slayer",
+      "Guinsoo's Rageblade",
+      "Rabadon's Deathcap"
+    ],
+    "items_vi": [
+      "Diệt Khổng Lồ",
+      "Cuồng Đao Guinsoo",
+      "Mũ Phù Thủy Rabadon"
+    ],
+    "recipes": [
+      "Kiếm+Cung",
+      "Gậy+Cung",
+      "Gậy+Gậy"
+    ],
+    "role": "flex",
+    "comps": [
+      "Seraphine Arcanist"
+    ]
+  }
+}
