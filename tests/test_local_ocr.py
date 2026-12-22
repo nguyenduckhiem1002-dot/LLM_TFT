@@ -38,3 +38,20 @@ class TestLocalOCR(unittest.TestCase):
             s=parse_ocr_to_state(read(path,ALL_ROIS_ONLY+",full"))
             self.assertTrue(s.hp_fresh and s.gold_fresh)
             self.assertEqual((s.stage,s.hp,s.gold),expected)
+
+    def test_cached_ocr_reuses_only_pixel_identical_crops(self):
+        import numpy as np
+        from coach.local_ocr import recognize_crops
+        calls=[]
+        def recognize(images):
+            calls.append(len(images))
+            return [(str(im[0,0]),.98) for im in images],.1
+        cache={}
+        a=np.array([[1,2]],dtype=np.uint8)
+        b=np.array([[5,6]],dtype=np.uint8)
+        first=recognize_crops(recognize,[a,b],cache)
+        self.assertEqual(recognize_crops(recognize,[b,a],cache),first[::-1])
+        b[0,0]=7
+        self.assertEqual(recognize_crops(recognize,[a,b],cache)[1][0],"7")
+        self.assertEqual(calls,[2,1])
+        self.assertEqual(len(cache),2)

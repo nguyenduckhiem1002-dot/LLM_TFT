@@ -8,6 +8,31 @@ from PIL import Image
 from coach.config import load_rois
 
 _lock = Lock()
+_previous = {}
+
+
+def recognize_crops(recognize, crops, cache):
+    # Detection still runs on every frame. Only reuse identical text pixels.
+    keys = [(crop.shape,crop.dtype.str,crop.tobytes()) for crop in crops]
+    missing = [crop for crop,key in zip(crops,keys) if key not in cache]
+    fresh = iter(recognize(missing)[0]) if missing else iter(())
+    results = [cache[key] if key in cache else next(fresh) for key in keys]
+    cache.clear()
+    cache.update(zip(keys,results))
+    return results
+
+
+def frame_lines(ocr, path, size):
+    if size != (1280,752):
+        return ocr(str(path))[0]
+    image = ocr.load_img(str(path))
+    boxes,_ = ocr.auto_text_det(image)
+    if boxes is None:
+        _previous.clear()
+        return []
+    crops = ocr.get_crop_img_list(image,boxes)
+    rec = recognize_crops(ocr.text_rec,crops,_previous)
+    return ocr.get_final_res(boxes,None,rec,0,0,0)[0]
 
 
 @lru_cache(maxsize=1)
@@ -44,7 +69,7 @@ def read(path, only):
         original = ocr.text_rec.rec_image_shape
         try:
             ocr.text_rec.rec_image_shape = [3,48,128]
-            boxes,_ = ocr(str(path))
+            boxes = frame_lines(ocr,path,(w,h))
         finally:
             ocr.text_rec.rec_image_shape = original
         result = project(boxes,w,h,{k:rois[k] for k in only.split(",") if k in rois})
