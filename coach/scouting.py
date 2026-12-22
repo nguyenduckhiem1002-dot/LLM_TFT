@@ -1,6 +1,7 @@
 """Read visible opponent units. Unknown players and unseen copies stay unknown."""
 from collections import Counter
 import re
+import time
 from difflib import SequenceMatcher
 import numpy as np
 from PIL import Image
@@ -46,12 +47,36 @@ def players(lines, me):
 
 
 class Scout:
-    def __init__(self):
+    def __init__(self, return_marker=None):
         self.reports = {}
         self.samples = {}
         self.visited = set()
         self.stage = ""
-        self.returning = False
+        self._marker = return_marker
+        self._returning = False
+        if return_marker is not None:
+            try:
+                self._returning = 0 <= time.time()-return_marker.stat().st_mtime < 90
+            except OSError:
+                pass
+
+    @property
+    def returning(self):
+        return self._returning
+
+    @returning.setter
+    def returning(self, value):
+        if self._returning == value:
+            return
+        self._returning = value
+        if self._marker is not None:
+            try:
+                if value:
+                    self._marker.touch()
+                else:
+                    self._marker.unlink(missing_ok=True)
+            except OSError:
+                pass
 
     def update(self, player, stage, seen):
         # OCR may vary by a single letter between rounds for the same opponent.

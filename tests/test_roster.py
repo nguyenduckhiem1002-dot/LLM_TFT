@@ -291,3 +291,37 @@ class RosterTests(unittest.TestCase):
         with patch.object(self.bot,"detect_combat",return_value=False), patch.object(scouting,"pixels") as read:
             scouting.sample(scouting.Scout(),self.bot,self.state,self.extras,[],42,"mock",None,None)
             read.assert_not_called()
+
+    def test_scout_return_survives_restart_only_after_own_click(self):
+        from coach.scouting import Scout
+        import os
+        with TemporaryDirectory() as folder:
+            marker=Path(folder)/"return"
+            scout=Scout(marker)
+            self.assertFalse(scout.returning)
+            scout.returning=True
+            resumed=Scout(marker)
+            self.assertTrue(resumed.returning)
+            resumed.returning=False
+            self.assertFalse(Scout(marker).returning)
+            resumed.returning=True
+            os.utime(marker,(1,1))
+            self.assertFalse(Scout(marker).returning)
+
+    def test_empty_slot_before_repeated_loot_and_optional_inspection(self):
+        self.bot._identity_loaded=True
+        self.bot._last_stage=self.state.stage
+        self.bot._bench_names={0:"Kennen",1:"Gnar"}
+        self.bot._board_names={(.3,.61):"Lux"}
+        self.bot.bench_slots=lambda p:[(.219,.71),(.2815,.71)]
+        self.bot.detect_units=lambda p:([],[(.3,.565)])
+        self.bot.detect_combat=lambda p:False
+        self.bot.detect_item_slots=lambda p:[]
+        self.bot._read_inventory=lambda *a:None
+        self.bot._unstable_slots=lambda *a:False
+        self.bot._manage_roster=lambda *a:{"action":"optional"}
+        self.bot._orb_target={"xy":(.56,.38),"t":98}
+        self.state.level=self.state.max_board=2
+        move=self.bot.step(self.state,{"top_comps":[self.comp]},None,None,[],123,now=100,image_path="mock")
+        self.assertIn("Thử đưa Kennen",move["action"])
+        self.assertIsNotNone(self.bot._pending_place)

@@ -1627,8 +1627,16 @@ class AutoPlayer:
                             self._merge_attempts.add(name)
                             self._clear_tooltip(window_id)
                         return move
+            # Fill a confirmed vacancy before optional scans or another loot attempt.
+            fill_now = (not in_combat and image_path and cfg.get("board_drag", True)
+                        and capacity > 0 and not self.review_details.get("full_board",1)
+                        and any(i in self._bench_names for i in occupied)
+                        and not (self._pending_buys or self._pending_place or self._craft or self._equip_check
+                                 or self._slot_check or self._sold or self._hover_pending or self._package_pending)
+                        and self._place_blocked_stage != state.stage and self._drag_budget.get(state.stage,0)<12
+                        and not self._panel_name(full_lines))
             # Recover board identity after restart, auto-deployment or merges.
-            if ((not critical or len(self._slot_items)>=4) and not in_combat and image_path
+            if (not fill_now and (not critical or len(self._slot_items)>=4) and not in_combat and image_path
                     and not self._slot_check and not self._sold and not self._pending_buys
                     and not self._pending_place and not self._craft and not self._equip_check
                     and not self._hover_pending and len(self._inspected) < 8 and occupied
@@ -1649,7 +1657,7 @@ class AutoPlayer:
                         self._inspected.add(xy)
                     return self._record("Kiểm tra tướng trên sân", ok, err)
 
-            if image_path and cfg.get("board_drag",True):
+            if not fill_now and image_path and cfg.get("board_drag",True):
                 checking = self._slot_check is not None
                 move = self._manage_roster(window_id,state,extras,full_lines,image_path,occupied,in_combat,urgent,now_ts)
                 if move or self._slot_check or self._sold:
@@ -1665,7 +1673,7 @@ class AutoPlayer:
             gold_orbs = self.detect_gold_orbs(image_path) if image_path and not in_combat and not self._craft else []
             if gold_orbs:
                 loot_limit = max(loot_limit, 2)
-            if (not critical or pve_loot or gold_orbs or self._orb_target) and not in_combat and not self._craft and (self._orb_target or self._orb_budget.get(state.stage, 0) < loot_limit):
+            if not fill_now and (not critical or pve_loot or gold_orbs or self._orb_target) and not in_combat and not self._craft and (self._orb_target or self._orb_budget.get(state.stage, 0) < loot_limit):
                 points = self.safe_treasure_orbs(image_path, gold_orbs) if image_path else self.safe_treasure_orbs(image_path)
                 if critical and not pve_loot:
                     points = [p for p in points if p in gold_orbs]
@@ -1752,7 +1760,7 @@ class AutoPlayer:
             combat_buy = in_combat and urgent and bool(self._seen_slots) and len(self._seen_slots)+self._combat_reserved<9
             if combat_buy:
                 occupied = self._seen_slots
-            if (not in_combat or combat_buy) and not self._pending_buys and not self._craft and not self._pending_place and not bench_full and self._buy_budget.get(state.stage, 0) < buy_limit:
+            if not fill_now and (not in_combat or combat_buy) and not self._pending_buys and not self._craft and not self._pending_place and not bench_full and self._buy_budget.get(state.stage, 0) < buy_limit:
                 for m in sorted(extras.get("shop_marks", []), key=lambda m: m.get("buy_order", 99)):
                     if m.get("name") in self._avoid:
                         continue

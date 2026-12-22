@@ -142,7 +142,7 @@ def _dedup_units(entries: List[str]) -> List[str]:
     return out
 
 
-SCOUT = scouting.Scout()
+SCOUT = scouting.Scout(LATEST_CAPTURE_PATH.with_name("scout-return.pending"))
 
 
 def _live_resources(state):
