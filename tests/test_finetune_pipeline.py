@@ -17,7 +17,7 @@ from coach.game_tracker import GameTracker
 from coach.parser import GameState, ShopSlot
 from coach.training_status import training_status
 from finetune import continuous
-from finetune.prepare_data import dedupe_and_split, validate_record
+from finetune.prepare_data import dedupe_and_split, fixed_split, validate_record
 
 
 def _rec(user: str, assistant: str = '{"pick": 1}') -> dict:
@@ -41,6 +41,33 @@ class TestFinetunePipeline(unittest.TestCase):
         self.assertFalse(users(train) & users(test))
         self.assertFalse(users(val) & users(test))
         self.assertEqual(dedupe_and_split(recs), (train, val, test))
+
+    def test_split_keeps_games_together(self) -> None:
+        records = []
+        for game in range(20):
+            for action in ("save", "roll"):
+                row = _rec(f"game {game} action {action}")
+                row.update(game_id=f"game-{game}", patch="19.2")
+                records.append(row)
+        splits = dedupe_and_split(records)
+        for game in range(20):
+            self.assertEqual(sum(any(r.get("game_id") == f"game-{game}" for r in part)
+                                 for part in splits), 1)
+        with tempfile.TemporaryDirectory() as d:
+            train, valid, test = fixed_split(records, Path(d))
+            held = {r["game_id"] for r in valid + test}
+            self.assertFalse(held & {r["game_id"] for r in train})
+            self.assertEqual(fixed_split(records, Path(d)), (train, valid, test))
+
+    def test_synthetic_action_template_does_not_cross_splits(self) -> None:
+        from finetune.replay import exercises
+        from coach.config import DATA_DIR
+        bis = json.loads((DATA_DIR / "champion_bis.json").read_text())
+        teams = json.loads((DATA_DIR / "meta_comps.json").read_text())
+        splits = dedupe_and_split(list(exercises(bis, teams)))
+        groups = [{r.get("group_id") for r in part if r.get("group_id")}
+                  for part in splits]
+        self.assertFalse(groups[0] & groups[1] or groups[0] & groups[2] or groups[1] & groups[2])
 
     def test_validate_rejects_bad_records(self) -> None:
         self.assertTrue(validate_record(_rec("hi")))

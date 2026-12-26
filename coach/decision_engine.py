@@ -63,6 +63,18 @@ def _parse_xp_cost(xp_str: Optional[str]) -> Optional[int]:
     return math.ceil((need - cur) / 4.0) * 4
 
 
+def legal_econ_actions(state: GameState) -> tuple[str, ...]:
+    """Allowed macro actions under the current observed resources."""
+    allowed = ["save"]
+    if not state.gold_fresh or not state.hp_fresh or state.ocr_confidence == "low":
+        return tuple(allowed)
+    if state.xp_fresh and state.gold >= 4 and state.level < 10 and not state.stage.startswith("1-"):
+        allowed.append("level")
+    if state.shop_fresh and state.shop and state.gold >= 2 and not state.stage.startswith("1-"):
+        allowed.append("roll")
+    return tuple(allowed)
+
+
 def plan_type(comp: Optional[Dict[str, Any]]) -> Tuple[str, int]:
     """Classify comp playstyle into (kind, target_level)."""
     if not comp or comp.get("fit_level") == "low":
@@ -511,6 +523,7 @@ def build_engine_advice(
     tracker: Any,
     item_advice: Optional[Dict[str, Any]] = None,
     scout_counts: Optional[Tuple[Counter, Counter]] = None,
+    joint_plans: Optional[List[Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
     """Assemble full deterministic round advice in the existing advice shape."""
     comp1 = None
@@ -542,6 +555,13 @@ def build_engine_advice(
             holder = cr["holders"][0]
             if holder not in items_map:
                 items_map[holder] = cr["name"]
+            if len(items_map) >= 2:
+                break
+    selected = next((p for p in (joint_plans or []) if comp1 and p["comp"] == comp1["name"]), None)
+    if selected and selected["items"]:
+        items_map = {}
+        for row in selected["items"]:
+            items_map.setdefault(row["holder"], row["name"])
             if len(items_map) >= 2:
                 break
     if not items_map:

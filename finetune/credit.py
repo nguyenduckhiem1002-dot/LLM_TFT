@@ -33,12 +33,14 @@ def _count_unspent_components(row: Dict[str, Any]) -> int:
 
 
 def round_rewards(game: Dict[str, Any]) -> List[Dict[str, Any]]:
-    """Compute per-round credit R_t and its 5 components from a RoundHistory game dict."""
+    """Report observed per-round shaping separately from the final placement signal."""
     results: List[Dict[str, Any]] = []
     streak_dir: Optional[str] = None  # "win" or "loss"
     streak_len = 0
 
-    for row in game.get("rounds", []) or []:
+    rows = game.get("rounds", []) or []
+    placement = game.get("placement")
+    for index, row in enumerate(rows):
         stage = str(row.get("stage") or "")
         phase = _phase_from_stage(stage)
         hp0 = row.get("hp0")
@@ -48,8 +50,10 @@ def round_rewards(game: Dict[str, Any]) -> List[Dict[str, Any]]:
 
         if isinstance(hp0, (int, float)) and isinstance(hp, (int, float)):
             hp_diff = float(hp) - float(hp0)
-            expected = EXPECTED_HP_LOSS.get(phase, -10.0)
-            delta_hp_vs_lobby = (hp_diff - expected) / 20.0
+            observed_lobby = row.get("lobby_hp_loss")
+            hp_reference = "lobby" if isinstance(observed_lobby, (int, float)) else "stage"
+            expected = float(observed_lobby) if hp_reference == "lobby" else EXPECTED_HP_LOSS.get(phase, -10.0)
+            delta_hp_vs_reference = (hp_diff - expected) / 20.0
             won = hp >= hp0
             cur_dir = "win" if won else "loss"
             if streak_dir is None:
@@ -64,7 +68,8 @@ def round_rewards(game: Dict[str, Any]) -> List[Dict[str, Any]]:
                 streak_dir = cur_dir
                 streak_len = 1
         else:
-            delta_hp_vs_lobby = 0.0
+            delta_hp_vs_reference = 0.0
+            hp_reference = "unavailable"
             streak_integrity = 0.0
 
         econ_efficiency = (min(max(0, gold), 50) // 10) / 5.0
@@ -75,18 +80,25 @@ def round_rewards(game: Dict[str, Any]) -> List[Dict[str, Any]]:
         unspent_penalty = 0.1 * max(0, n_comp - 2) if phase >= 3 else 0.0
         invalid_penalty = 0.2 * max(0, blocked)
 
-        reward = (
-            1.0 * delta_hp_vs_lobby
+        shaped = (
+            1.0 * delta_hp_vs_reference
             + 0.5 * streak_integrity
             + 0.5 * econ_efficiency
             - unspent_penalty
             - invalid_penalty
         )
 
+        # Keep this small so intermediate heuristics cannot dominate final placement.
+        shaped_reward = 0.1 * max(-1.0, min(1.0, shaped)) / max(1, len(rows))
+        terminal = ((4.5 - placement) / 3.5
+                    if index == len(rows) - 1 and type(placement) is int and 1 <= placement <= 8 else 0.0)
         results.append({
             "stage": stage,
-            "reward": round(float(reward), 4),
-            "delta_hp_vs_lobby": round(float(delta_hp_vs_lobby), 4),
+            "reward": round(shaped_reward + terminal, 4),
+            "shaped_reward": round(shaped_reward, 4),
+            "terminal_reward": round(terminal, 4),
+            "hp_reference": hp_reference,
+            "delta_hp_vs_reference": round(float(delta_hp_vs_reference), 4),
             "streak_integrity": round(float(streak_integrity), 4),
             "econ_efficiency": round(float(econ_efficiency), 4),
             "unspent_component_penalty": round(float(unspent_penalty), 4),
