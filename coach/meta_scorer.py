@@ -1,25 +1,31 @@
 """Meta comp scoring and pivot recommendation with comp-lock & hysteresis."""
 
+import copy
 import re
 from typing import Any, Dict, List, Optional, Tuple
 from coach.config import META_COMPS_PATH, load_json
+from coach.data_store import load_cached
 from coach.resources import Resources
 from coach.formation import layouts
 from coach.emblems import trait_key
-from coach.rl_store import load_comp_bonus
+from coach import rl_store
 from coach.vi_en_map import strip_accents
 
 
 def load_meta_comps() -> List[Dict[str, Any]]:
-    comps = list(load_json(META_COMPS_PATH, []) or [])
+    raw_comps = load_cached(META_COMPS_PATH, []) or []
+    comps = [
+        {**c, "core_items": dict(c.get("core_items") or {})}
+        for c in raw_comps if isinstance(c, dict)
+    ]
     extra_path = META_COMPS_PATH.parent / "meta_comps_metatft.json"
-    extra = load_json(extra_path, []) or []
+    extra = load_cached(extra_path, []) or []
     seen = {c.get("name") for c in comps}
     for c in extra:
-        if c.get("name") not in seen:
-            comps.append(c)
+        if isinstance(c, dict) and c.get("name") not in seen:
+            comps.append({**c, "core_items": dict(c.get("core_items") or {})})
             seen.add(c.get("name"))
-    ranked = load_json(META_COMPS_PATH.parent / "meta_items.json", {}) or {}
+    ranked = load_cached(META_COMPS_PATH.parent / "meta_items.json", {}) or {}
     if ranked.get("set") == "TFTSet19":
         for comp in comps:
             builds = ranked.get("teams", {}).get(comp["name"], {}).get("builds", {})
@@ -54,12 +60,17 @@ def score_comps(
     deployed: Optional[List[str]] = None,
     contested: Optional[Dict[str,int]] = None,
     equipped_items=None, selected_augments=(),
+    hp: Optional[float] = None,
+    gold: Optional[float] = None,
+    streak: str = "",
+    lobby_tempo: Optional[float] = None,
+    include_ctx: bool = False,
 ) -> List[Dict[str, Any]]:
     """Score all meta comps against current board, bench, shop, traits, and items."""
     comps = load_meta_comps()
     if not comps:
         return []
-    rl_bonus_map = load_comp_bonus()
+    aug_fit_arg = float(len(selected_augments)) * 5.0 if selected_augments else None
 
     owned_norm = set()
     gear = {h:set(v) for h,v in (equipped_items or {}).items()}
@@ -77,7 +88,7 @@ def score_comps(
 
     phase = int(stage[0]) if stage and stage[0].isdigit() else 0
     field = {strip_accents(_extract_unit_and_items(u)[0]) for u in (deployed or [])}
-    costs = load_json(META_COMPS_PATH.parent / "champion_costs.json", {}) or {}
+    costs = load_cached(META_COMPS_PATH.parent / "champion_costs.json", {}) or {}
     scored: List[Dict[str, Any]] = []
     for comp in comps:
         comp_units = comp.get("units", [])
@@ -152,7 +163,17 @@ def score_comps(
         contested_core = sum(min(2,rivals.get(n,0)) for n in set(comp.get("three_star",[])) | set(comp.get("front",[])) if n!=carry)
         if not locked_comp:
             pool_bonus -= min(12,4*carry_rivals + .75*contested_core)
-        rl_bonus = float(rl_bonus_map.get(comp["name"], 0.0))
+        ctx = rl_store.build_context(
+            item_fit=resources.last_item_points,
+            augment_fit=resources.last_augment_points if selected_augments else aug_fit_arg,
+            contested=carry_rivals + contested_core,
+            hp=hp,
+            gold=gold,
+            stage=stage,
+            streak=streak,
+            lobby_tempo=lobby_tempo,
+        )
+        rl_bonus = rl_store.comp_bonus(comp["name"], ctx)
         score = evidence_score + tier_bonus + lock_bonus + hysteresis_bonus + pool_bonus + rl_bonus
         fit_level = "strong" if evidence_score >= 8.0 else ("medium" if evidence_score >= 3.5 else "low")
 
@@ -185,6 +206,7 @@ def score_comps(
             "pool_bonus": round(pool_bonus, 2),
             "carry_rivals": carry_rivals,
             "rl_bonus": round(rl_bonus, 2),
+            "_ctx": ctx,
             "fit_level": fit_level,
             "carry": carry,
             "alt_carries": comp.get("alt_carries", []),
@@ -203,9 +225,13 @@ def score_comps(
 
     scored.sort(key=lambda c: (c["is_locked"], c["score"]), reverse=True)
     positions = layouts()
-    for team in scored[:limit]:
+    out = scored[:limit]
+    for team in scored:
+        if not include_ctx or team not in out:
+            team.pop("_ctx", None)
+    for team in out:
         team["cells"] = positions.get(team["name"], {}).get("cells", {})
-    return scored[:limit]
+    return out
 
 
 def compute_shop_fits(shop: List[str], top_comps: List[Dict[str, Any]]) -> Dict[str, List[str]]:

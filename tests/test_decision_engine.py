@@ -224,7 +224,9 @@ class TestDecisionEngine(unittest.TestCase):
         self.assertIn("Infinity Edge", adv["plan"]["items"]["Jhin"])
 
     def test_score_comps_pool_bonus(self) -> None:
+        import json as _json
         base = score_comps([], [], [], {}, [])
+        _json.dumps(base)  # must be JSON-serializable without _ctx ndarray
         target_name = base[1]["name"]
         pool_sig = {u: 2.0 for u in base[1]["units"]}
         boosted = score_comps([], [], [], {}, [], pool_signal=pool_sig)
@@ -232,6 +234,35 @@ class TestDecisionEngine(unittest.TestCase):
         b_new = next(c for c in boosted if c["name"] == target_name)
         self.assertGreater(b_new["score"], b_base["score"])
         self.assertGreater(b_new["pool_bonus"], 0.0)
+
+    def test_engine_advice_pool_and_dead_pool_guard(self) -> None:
+        from coach.decision_engine import build_engine_advice
+        from coach.game_tracker import GameTracker
+
+        reroll = {
+            "name": "Reroll Kayle",
+            "playstyle": "lvl 6",
+            "fit_level": "strong",
+            "units": ["Kayle", "Garen"],
+            "carry": "Kayle",
+            "three_star": ["Kayle"],
+            "front": ["Garen"],
+        }
+        st = GameState(stage="3-2", level=6, gold=60, hp=80, screen_mode="planning_or_combat")
+        trk = GameTracker(costs_path=Path(tempfile.gettempdir()) / "no_costs.json")
+        trk.learned_costs["Kayle"] = 1
+        trk.owned["Kayle"] = 4
+        # 1-cost pool=30, owned=4, scouted=22 -> remaining=4 < need(5) -> dead!
+        adv = build_engine_advice(
+            st,
+            [reroll],
+            trk,
+            scout_counts=(Counter({"Kayle": 22}), Counter({"Kayle": 3})),
+        )
+        self.assertIn("pool", adv)
+        self.assertEqual(adv["pool"]["contested_level"], "dead")
+        self.assertEqual(adv["plan"]["action"], "save")
+        self.assertTrue(adv["plan"].get("pivot_hint"))
 
 
 class TestOverlayEndpoint(unittest.TestCase):

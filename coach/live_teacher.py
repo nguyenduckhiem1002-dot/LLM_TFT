@@ -7,6 +7,10 @@ from coach.round_learning import STORE, live_tick
 def main():
     STORE.mkdir(parents=True, exist_ok=True)
     parent = os.getppid()
+    if os.getenv("TFT_FIELD_ARCHIVE")=="1" and os.getenv("TFT_FORMATION_WATCH","1")=="1":
+        from threading import Thread
+        from coach.formation_teacher import watch
+        Thread(target=watch,args=(parent,),daemon=True,name="formation-review").start()
     while os.getppid() == parent:
         try:
             if (STORE/"since").exists():

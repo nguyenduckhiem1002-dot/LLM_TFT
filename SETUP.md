@@ -8,7 +8,7 @@ Cần Xcode Command Line Tools, Python 3.12 và uv. Cần tải các tệp Git L
 
 ```bash
 uv venv --python 3.12
-uv pip install fastapi uvicorn requests pydantic pillow numpy mlx-lm
+uv pip install fastapi uvicorn requests pydantic pillow numpy mlx-lm rapidocr-onnxruntime
 hf download Qwen/Qwen3-0.6B
 mkdir -p bin model
 if [ ! -e model/lora ] && [ -d lora ]
@@ -42,4 +42,4 @@ uv pip install --target .runtime/ocr-lib rapidocr-onnxruntime==1.4.4 'numpy<2.3'
 
 ### Giáo viên Claude-DS
 
-TFT_REVIEW=1 bật đánh giá sau vòng và sau trận qua chương trình ~/.local/bin/claude-ds đã cấu hình. Giáo viên nhận dữ liệu trận đã lọc, gồm các số đo, mã sự kiện, đội hình mục tiêu, ô và trang bị nhận diện được. Không gửi ảnh hay văn bản OCR thô. Mỗi nhận xét được lưu trong .runtime/round_learning. Chỉ các mã có bằng chứng cục bộ và độ tin cậy cao tạo ví dụ học từ câu trả lời định sẵn. Nhận xét tự do chỉ phục vụ rà soát. Khi đã có .runtime/training/latest.json, bỏ TFT_ADAPTER để tự chọn bản mới nhất. Thêm --train để bật tiến trình theo dõi dữ liệu MLX. Mẫu mới cần đủ ngưỡng trước khi huấn luyện. Quyết định thao tác trực tiếp phụ thuộc luật trong coach/autoplay.py.
+TFT_REVIEW=1 bật đánh giá sau vòng và sau trận qua chương trình ~/.local/bin/claude-ds đã cấu hình. Giáo viên nhận dữ liệu trận đã lọc, gồm các số đo, mã sự kiện, đội hình mục tiêu, ô và trang bị nhận diện được. Không gửi ảnh hay văn bản OCR thô. Mỗi nhận xét được lưu trong .runtime/round_learning. Chỉ các mã có bằng chứng cục bộ và độ tin cậy cao tạo ví dụ học từ câu trả lời định sẵn. Nhận xét tự do chỉ phục vụ rà soát. Khi đã có .runtime/training/latest.json, bỏ TFT_ADAPTER để tự chọn bản mới nhất. Thêm --train để bật tiến trình theo dõi dữ liệu MLX. Cứ 25 ván đã phân tích, hệ thống train nếu có mẫu thay đổi. Xem mục 4 của README_MAC.md để biết cách chấm adapter. Quyết định thao tác trực tiếp phụ thuộc luật trong coach/autoplay.py.

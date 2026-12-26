@@ -1,12 +1,15 @@
 """Client for local llama-server running TFT-Qwen3-0.6B with grounding & fallback."""
 
 import json
+import os
 import re
 import time
 from typing import Any, Dict, List, Optional, Tuple
 import requests
 
+from contextlib import nullcontext
 from coach.config import LLAMA_SERVER_URL
+from coach.lazy_mlx import configured_server
 from coach.parser import GameState
 from coach.vi_en_map import strip_accents
 
@@ -33,7 +36,7 @@ def build_round_plan_prompt(state: GameState) -> str:
     else:
         lines.append("Đội: chưa rõ, carry chính chưa rõ.")
 
-    lines.append("Trên sân: " + (", ".join(state.board) if state.board else "chưa rõ") + ".")
+    lines.append("Trên sàn: " + (", ".join(state.board) if state.board else "chưa rõ") + ".")
     lines.append("Hàng chờ: " + (", ".join(state.bench) if state.bench else "trống") + ".")
     lines.append("Đồ chờ: " + (", ".join(state.items) if state.items else "không có") + ".")
 
@@ -48,6 +51,9 @@ def build_round_plan_prompt(state: GameState) -> str:
     if state.traits:
         traits_str = ", ".join(f"{k} {v}" for k, v in state.traits.items())
         lines.append(f"Tộc/hệ: {traits_str}.")
+
+    if os.getenv("TFT_PROMPT_POOL") == "1" and state.pool_hint:
+        lines.append(f"Pool: {state.pool_hint}")
 
     return "\n".join(lines)
 
@@ -257,6 +263,9 @@ def check_llama_health() -> bool:
         return False
 
 
+_managed_mlx = configured_server(LLAMA_SERVER_URL, check_llama_health)
+
+
 def call_chat(
     system_prompt: str,
     user_prompt: str,
@@ -264,18 +273,19 @@ def call_chat(
     max_tokens: int = 280,
 ) -> Dict[str, Any]:
     t0 = time.perf_counter()
-    resp = HTTP_SESSION.post(
-        f"{LLAMA_SERVER_URL}/v1/chat/completions",
-        json={
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
-            ],
-            "temperature": temperature,
-            "max_tokens": max_tokens,
-        },
-        timeout=30,
-    )
+    with _managed_mlx.request() if _managed_mlx else nullcontext():
+        resp = HTTP_SESSION.post(
+            f"{LLAMA_SERVER_URL}/v1/chat/completions",
+            json={
+                "messages": [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ],
+                "temperature": temperature,
+                "max_tokens": max_tokens,
+            },
+            timeout=30,
+        )
     resp.raise_for_status()
     data = resp.json()
     elapsed_ms = round((time.perf_counter() - t0) * 1000, 1)

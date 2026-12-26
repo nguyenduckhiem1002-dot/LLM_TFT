@@ -3,6 +3,7 @@ import argparse
 import fcntl
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -13,7 +14,11 @@ import traceback
 import time
 
 from coach.round_learning import examples, status as learning_status
-from finetune.prepare_data import SYSTEM_KNOWLEDGE, validate_record, write_jsonl
+from finetune.prepare_data import (SYSTEM_DECISION, SYSTEM_KNOWLEDGE, training_record,
+                                   write_jsonl, fixed_split, prompt_key, dedupe_and_split)
+from finetune.replay import exercises, corrections
+from finetune.score import answer, passes
+from finetune.legacy_review import approved_pool, state_key
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNS = ROOT / ".runtime/training"
@@ -29,6 +34,7 @@ def example(q, a):
 def dataset():
     records = []
     bis = json.loads((ROOT / "data/champion_bis.json").read_text())
+    records.extend(exercises(bis, json.loads((ROOT / "data/meta_comps.json").read_text())))
     for name, info in bis.items():
         row = "trước" if info["role"] == "front" else "sau"
         items = [i for i in info["items_vi"] if i]
@@ -67,16 +73,26 @@ def dataset():
                             f"{phases[phase]} vừa mua {name}, xếp đâu và ghép {item} thế nào?",
                             f"Xếp {name} {role}. Ghép {item} từ {recipe}."))
     records.extend(example(q,a) for q,a in examples())
+    records.extend(corrections(ROOT/".runtime"/"round_learning"))
+    early_slam = ROOT / "data/finetune/early_slam.jsonl"
+    if early_slam.exists():
+        for line in early_slam.read_text().splitlines():
+            if line.strip():
+                records.append(training_record(json.loads(line)))
     if REVIEW.exists():
         for line in REVIEW.read_text().splitlines():
             if line.strip():
-                rec = json.loads(line)
-                if (not isinstance(rec, dict) or not validate_record(rec)
-                        or any(not isinstance(m["content"], str) for m in rec["messages"])
-                        or rec["messages"][-1]["role"] != "assistant"):
-                    raise ValueError("Invalid reviewed example")
-                records.append(rec)
-    return {next(m["content"].strip() for m in r["messages"] if m["role"] == "user"): r for r in records}
+                records.append(training_record(json.loads(line)))
+    hard_path = ROOT / "data/finetune/hard_cases.jsonl"
+    hard_keys = set()
+    if hard_path.exists():
+        for line in hard_path.read_text().splitlines():
+            if line.strip():
+                try:
+                    hard_keys.add(prompt_key(json.loads(line)))
+                except Exception:
+                    pass
+    return {prompt_key(r): r for r in records if prompt_key(r) not in hard_keys}
 
 
 def publish(phase, **details):
@@ -89,8 +105,8 @@ def parse_val_losses(text: str) -> dict[int, float]:
     clean = re.sub(r"\x1b\[[0-9;]*m", "", text or "")
     losses: dict[int, float] = {}
     for pattern in (
-        r"(?m)^[ \t]*(\d+)[ \t]+val[ \t]+([0-9]+(?:\.[0-9]+)?)\b",
-        r"(?mi)^[ \t]*Iter[ \t]+(\d+):[ \t]+Val loss[ \t]+([0-9]+(?:\.[0-9]+)?)\b",
+        r"(?m)^[ \t]*(\d+)[ \t]+val[ \t]+([0-9]+(?:\.[0-9]+)?)(?=\s|,|$)",
+        r"(?mi)^[ \t]*Iter[ \t]+(\d+):[ \t]+Val loss[ \t]+([0-9]+(?:\.[0-9]+)?)(?=\s|,|$)",
     ):
         for step_str, val_str in re.findall(pattern, clean):
             losses[int(step_str)] = float(val_str)
@@ -106,13 +122,14 @@ def select_best_checkpoint(candidate: Path, val_losses: dict[int, float], tolera
             if not match:
                 continue
             step = int(match.group(1))
-            if step > 1 and step in val_losses:
+            if (step > 1 and step in val_losses and path.stat().st_size
+                    and math.isfinite(val_losses[step]) and val_losses[step]>0):
                 checkpoints.append((step, path))
-    if not checkpoints:
-        return {"accepted": True, "best_iter": None, "val_loss": None, "baseline_val_loss": baseline}
+    if not checkpoints or not baseline or not math.isfinite(baseline) or baseline<0:
+        return {"accepted": False, "best_iter": None, "val_loss": None, "baseline_val_loss": baseline}
     best_iter, best_path = min(checkpoints, key=lambda item: val_losses[item[0]])
     best_val = val_losses[best_iter]
-    if baseline is not None and best_val > baseline * tolerance:
+    if best_val > baseline * tolerance:
         return {"accepted": False, "best_iter": best_iter, "val_loss": best_val, "baseline_val_loss": baseline}
     target = candidate / "adapters.safetensors"
     tmp = candidate / "adapters.safetensors.tmp"
@@ -123,35 +140,118 @@ def select_best_checkpoint(candidate: Path, val_losses: dict[int, float], tolera
     return {"accepted": True, "best_iter": best_iter, "val_loss": best_val, "baseline_val_loss": baseline}
 
 
-def run(iters, minimum):
-    rows = dataset()
-    keys = {q: hashlib.sha256(json.dumps(r, sort_keys=True).encode()).hexdigest() for q, r in rows.items()}
+def initial_split(records):
+    # Keep the old hash partitions for QA, so previous training prompts stay out.
+    groups = {}
+    parts = [[], [], []]
+    for row in records:
+        if row["messages"][0]["content"] == SYSTEM_DECISION:
+            schema = tuple(sorted(answer(row["messages"][-1]["content"])))
+            groups.setdefault(schema, []).append(row)
+        else:
+            bucket = int(hashlib.sha256(prompt_key(row).encode()).hexdigest(),16)%10
+            parts[2-bucket if bucket<2 else 0].append(row)
+    for group in groups.values():
+        for part, rows in zip(parts, dedupe_and_split(group)):
+            part.extend(rows)
+    return parts
+
+
+def score(folder, adapter):
+    proc = subprocess.run([sys.executable,"-m","finetune.score",str(folder),str(adapter)],
+                          cwd=ROOT, check=True, text=True, stdout=subprocess.PIPE,
+                          env=dict(os.environ,HF_HUB_OFFLINE="1"),timeout=600)
+    report = json.loads(proc.stdout.strip().splitlines()[-1])
+    decision_count = sum(json.loads(line)["messages"][0]["content"] == SYSTEM_DECISION
+                         for line in (folder/"test.jsonl").read_text().splitlines())
+    if decision_count < 4 or len(report["checks"]) != decision_count:
+        raise ValueError("Incomplete decision scores")
+    return report
+
+
+def mix_legacy(train, reserved, pool, batch):
+    """Add only reviewed economy records within a 30% total decision budget."""
+    decisions = sum(r["messages"][0]["content"] == SYSTEM_DECISION for r in train)
+    capacity = (len(train)-decisions)*3//7 - decisions
+    if capacity <= 0:
+        return train
+    used = {prompt_key(r) for r in train + reserved}
+    states = {state_key(q) for q in used} - {None}
+    eligible = {prompt_key(r):r for r in pool if prompt_key(r) not in used
+                and state_key(prompt_key(r)) not in states}
+    order = sorted(eligible,key=lambda q:hashlib.sha256(q.encode()).digest())
+    if not order:
+        return train
+    offset = batch*capacity % len(order)
+    return train + [eligible[k] for k in (order[offset:]+order[:offset])[:capacity]]
+
+
+def run(iters, minimum, watch=False, trial_questions=None, trial_repeats=1, extra_holders=0, mode="sft"):
     state = RUNS / "latest.json"
     prev = json.loads(state.read_text()) if state.exists() else {}
-    parts = [[], [], []]
-    for q in sorted(rows):
-        bucket = int(hashlib.sha256(q.encode()).hexdigest(), 16) % 10
-        parts[min(bucket, 2)].append(rows[q])
-    changed = sum(keys[q] != prev.get("keys", {}).get(q) for q in keys
-                  if int(hashlib.sha256(q.encode()).hexdigest(), 16) % 10 >= 2)
     batch = learning_status().get("batch",0)
     due = batch > prev.get("review_batch",0)
-    if changed < minimum and not (due and changed > 0):
+    if watch and not due:
+        publish("waiting", review_batch=batch, next_review=(batch+1)*25)
+        return
+    rows = dataset()
+    train, valid, test = fixed_split([rows[k] for k in sorted(rows)], RUNS/"holdout", initial_split)
+    train = mix_legacy(train,valid+test,approved_pool(),max(0,batch-1))
+    if trial_questions is not None:
+        if watch or RUNS.resolve().parent != (ROOT/".runtime/formation-trials").resolve():
+            raise ValueError("Trials require a separate directory")
+        from finetune.formation_trial import select
+        train = select(train,trial_questions,repeats=trial_repeats,extra_holders=extra_holders)
+    parts = [test,valid,train]
+    keys = {prompt_key(r): hashlib.sha256(json.dumps(r, sort_keys=True).encode()).hexdigest() for r in train}
+    from finetune.balance import balance
+    train_balanced = balance(train)
+    parts = [test, valid, train_balanced]
+    changed = sum(v != prev.get("keys", {}).get(q) for q,v in keys.items())
+    if mode == "sft" and (not changed or (changed < minimum and not due)):
         publish("waiting", changed=changed, minimum=minimum)
-        print(f"{changed}/{minimum} changed training prompts. Waiting for new data.", flush=True)
         return
     folder = RUNS / str(time.time_ns())
     for name, part in zip(("test", "valid", "train"), parts):
         write_jsonl(folder / f"{name}.jsonl", part)
+    # Keep observed behavior and teacher notes out of all three MLX splits.
+    session_id = os.environ.get("TFT_LIVE_SINCE", "")
+    if watch and session_id.isdigit():
+        from finetune.round_cases import cases
+        runtime = ROOT / ".runtime"
+        try:
+            audit = list(cases(runtime / f"session-{session_id}", runtime / "round_learning/live"))
+            write_jsonl(folder / "review_only" / "rounds.jsonl", audit)
+        except (OSError, KeyError, TypeError, ValueError, AttributeError) as exc:
+            print("Round audit unavailable:", exc, flush=True)
     base = Path(prev.get("adapter", ROOT / "model/lora"))
     candidate = folder / "adapter"
     eval_every = max(1, min(10, iters // 2))
     print(folder, "test/valid/train", list(map(len, parts)), "resume", base, flush=True)
-    cmd = [str(ROOT / ".venv/bin/mlx_lm.lora"), "-c", "finetune/lora_config.yaml",
-           "--data", str(folder), "--adapter-path", str(candidate),
-           "--resume-adapter-file", str(base / "adapters.safetensors"),
-           "--iters", str(iters), "--steps-per-eval", str(eval_every),
-           "--save-every", str(eval_every), "--val-batches", "-1", "--learning-rate", "1e-5"]
+    if mode == "dpo":
+        dpo_dir = ROOT / "data/finetune/dpo"
+        dpo_train = dpo_dir / "train.jsonl"
+        n_dpo = sum(1 for ln in dpo_train.read_text().splitlines() if ln.strip()) if dpo_train.is_file() else 0
+        if n_dpo < 64:
+            publish("waiting", dpo_pairs=n_dpo, minimum=64)
+            return
+        cmd = [sys.executable, "-m", "finetune.dpo_mlx", "-c", "finetune/lora_config.yaml",
+               "--data", str(dpo_dir), "--adapter-path", str(candidate),
+               "--resume-adapter-file", str(base / "adapters.safetensors"),
+               "--iters", str(iters), "--steps-per-eval", str(eval_every),
+               "--save-every", str(eval_every)]
+    elif os.getenv("TFT_WEIGHTED_LOSS") == "1":
+        cmd = [sys.executable, "-m", "finetune.weighted_lora", "-c", "finetune/lora_config.yaml",
+               "--data", str(folder), "--adapter-path", str(candidate),
+               "--resume-adapter-file", str(base / "adapters.safetensors"),
+               "--iters", str(iters), "--steps-per-eval", str(eval_every),
+               "--save-every", str(eval_every), "--val-batches", "-1", "--learning-rate", "1e-5"]
+    else:
+        cmd = [str(ROOT / ".venv/bin/mlx_lm.lora"), "-c", "finetune/lora_config.yaml",
+               "--data", str(folder), "--adapter-path", str(candidate),
+               "--resume-adapter-file", str(base / "adapters.safetensors"),
+               "--iters", str(iters), "--steps-per-eval", str(eval_every),
+               "--save-every", str(eval_every), "--val-batches", "-1", "--learning-rate", "1e-5"]
     log = RUNS.parent / "continuous.log"
     log_start = log.stat().st_size if log.exists() else 0
     publish("training", iters=iters, log_start=log_start)
@@ -174,12 +274,24 @@ def run(iters, minimum):
         if output_text:
             print(output_text, end="" if output_text.endswith("\n") else "\n", flush=True)
     selection = select_best_checkpoint(candidate, parse_val_losses(output_text))
+    scores = {}
+    if selection["accepted"]:
+        publish("scoring", test=len(test), iters=iters)
+        try:
+            scores["baseline"] = score(folder, base)
+            scores["candidate"] = score(folder, candidate)
+            selection["accepted"] = passes(scores["baseline"], scores["candidate"])
+        except (OSError, ValueError, TypeError, IndexError, KeyError, subprocess.SubprocessError) as exc:
+            scores["error"] = type(exc).__name__
+            selection["accepted"] = False
+        (folder/"scores.json").write_text(json.dumps(scores))
     if not selection["accepted"]:
         rejected_state = {
             "keys": keys,
             "adapter": str(base),
             "review_batch": batch,
             "last_rejected": {
+                "scores": scores,
                 "best_iter": selection["best_iter"],
                 "val_loss": selection["val_loss"],
                 "baseline_val_loss": selection["baseline_val_loss"],
@@ -194,7 +306,7 @@ def run(iters, minimum):
         os.replace(tmp, state)
         print(
             f"Rejected {candidate}: best iter {selection['best_iter']} val_loss={selection['val_loss']} "
-            f"> baseline={selection['baseline_val_loss']}. Keeping {base}.",
+            f"baseline={selection['baseline_val_loss']} scores={scores}. Keeping {base}.",
             flush=True,
         )
         publish(
@@ -211,6 +323,7 @@ def run(iters, minimum):
     tmp.write_text(json.dumps({
         "keys": keys,
         "adapter": str(candidate),
+        "scores": scores,
         "review_batch": batch,
         "best_iter": selection["best_iter"],
         "val_loss": selection["val_loss"],
@@ -232,6 +345,7 @@ if __name__ == "__main__":
     p.add_argument("--iters", type=int, default=40)
     p.add_argument("--minimum", type=int, default=16)
     p.add_argument("--interval", type=int, default=300)
+    p.add_argument("--mode", choices=("sft", "dpo", "both"), default="sft")
     args = p.parse_args()
     if min(args.minimum, args.iters, args.interval) < 1:
         p.error("positive counts required")
@@ -241,7 +355,11 @@ if __name__ == "__main__":
         while True:
             try:
                 publish("checking")
-                run(args.iters, args.minimum)
+                if args.mode == "both":
+                    run(args.iters, args.minimum, watch=args.watch, mode="sft")
+                    run(args.iters, args.minimum, watch=args.watch, mode="dpo")
+                else:
+                    run(args.iters, args.minimum, watch=args.watch, mode=args.mode)
             except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError):
                 publish("error")
                 if not args.watch:

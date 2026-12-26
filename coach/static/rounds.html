@@ -9,18 +9,28 @@ main{max-width:1040px;margin:auto;padding:26px 18px 60px}nav,header,.row,.badges
 </style>
 <main>
 <nav><a href="/">← TFT Coach</a><span id="status" role="status">Đang kết nối…</span></nav>
-<p id="action"></p>
+<p id="action"></p><p id="learning"></p>
 <section class="panel"><h2 id="scoreTitle">Hạng gần đây</h2><div class="badges" id="scores"></div><p>Ván mới nhất ở bên phải. Màu xanh đánh dấu top 4.</p></section>
 <header><h1>Diễn biến từng vòng</h1><select id="games" aria-label="Chọn ván"></select></header>
-<p id="compare"></p><p>Máu và vàng đầu vòng → lần đọc gần nhất. Mở từng vòng để xem đội hình, đồ, số nhà tranh tướng và thao tác.</p>
+<button id="assisted" disabled>Đánh dấu ván có người can thiệp</button><p id="compare"></p><p>Máu và vàng đầu vòng → lần đọc gần nhất. Mở từng vòng để xem đội hình, đồ, số nhà tranh tướng và thao tác.</p>
 <div id="rounds"></div>
-<p>Trang chỉ đọc dữ liệu mỗi 3 giây. Tướng và đồ có thể thiếu khi hình bị che. “Bấm mua” và “Thử lắp” là lệnh đã gửi. Kho giảm là dấu hiệu gián tiếp. Điểm hạng dùng kết quả ván thực tế.</p>
+<p>Trang cập nhật dữ liệu mỗi 3 giây. Tướng và đồ có thể thiếu khi hình bị che. “Bấm mua” và “Thử lắp” là lệnh đã gửi. Kho giảm là dấu hiệu gián tiếp. Điểm hạng dùng kết quả ván thực tế.</p>
 </main>
 <script>
 const el=id=>document.getElementById(id), select=el('games');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const stamp=t=>new Date(t*1000).toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 let cache, current, lastOptions, lastContent;
+el('assisted').onclick=async()=>{
+ const id=current;
+ const response=await fetch('/api/learning/assisted/'+id,{method:'POST'});
+ if((await response.json()).marked && current===id) el('assisted').disabled=true;
+};
+async function progress(){
+ const {reviewed, performance:p}=await fetch('/api/learning').then(r=>r.json());
+ el('learning').textContent=`Đã phân tích ${reviewed} ván · Theo dõi ${p.window}/100 · Tự hoàn thành ${p.autonomous} · Top 4 tự chơi ${p.top4} · Bị loại còn ≥30 vàng ${p.stranded}/${p.gold_observed}`;
+}
+progress();setInterval(progress,30000);
 function draw(){
  const games=cache.games, g=games.find(g=>g.start==select.value)||games.at(-1);
  if(!g){el('rounds').textContent='Chờ dữ liệu vòng đầu tiên.';return}
@@ -29,10 +39,19 @@ function draw(){
  const open=current===g.start?[...document.querySelectorAll('details[open]')].map(x=>x.dataset.round):[g.rounds.at(-1).stage];
  const scrolls=new Map([...document.querySelectorAll('details')].map(x=>[x.dataset.round,x.querySelector('.list').scrollTop]));
  current=g.start;lastContent=key;
+ el('assisted').disabled=!!g.assisted || !g.version;
+ el('assisted').textContent=!g.version?'Ván cũ chưa theo dõi can thiệp':g.assisted?'Đã ghi nhận có can thiệp':'Đánh dấu ván có người can thiệp';
  const recent=g.rounds.at(-1);
  el('compare').textContent='Ghi từ '+g.rounds[0].stage+' · '+stamp(g.start)+' · '+(g.placement?'Hạng '+g.placement:'Vòng gần nhất '+recent.stage);
  el('rounds').innerHTML=g.rounds.slice().reverse().map(r=>{
  const old=previous?.rounds.find(t=>t.stage===r.stage);
+ const obs=r.field;
+ const slots=(map)=>Object.entries(map||{}).map(([i,v])=>esc(i)+' · '+esc(v||'?')).join('　')||'Chưa thấy';
+ const tracked=obs?`<p>Ô sân theo MetaTFT · ${obs.scans} lần quét</p>${slots(obs.cells)}
+ <p>Dự bị theo ô</p>${slots(obs.bench)}
+ <p>Kho đồ</p>${obs.loose===null?'Chưa quét':obs.loose.map(i=>esc(i||'?')).join(' · ')||'Chưa thấy'}
+ <p>Đồ suy ra từ thay đổi kho</p>${Object.entries(obs.inferred).map(([n,v])=>esc(n)+' · '+esc(v.join(', '))).join('<br>')||'Chưa xác nhận'}
+ <p>? là ô có dấu hiệu hiện diện nhưng chưa rõ tên.</p>`:'';
  const field=Object.entries(r.board||{}).sort(([a],[b])=>a.localeCompare(b));
  const names=front=>field.filter(([k])=>(Number(k.split(',')[1])<.49)===front).map(([,n])=>esc(n)).join(' · ')||'Chưa đọc được';
  const items=Object.entries(r.items||{}).map(([n,v])=>'<div class="line">'+esc(n)+' · '+esc(v.join(', '))+'</div>').join('');
@@ -42,7 +61,7 @@ function draw(){
  return `<details data-round="${esc(r.stage)}" ${open.includes(r.stage)?'open':''}><summary>
  <b>${esc(r.stage)}</b><span class="${r.hp<=35?'red':'green'}">♥ ${r.hp0} → ${r.hp}<div class="bar"><div style="width:${Number(r.hp)}%"></div></div></span>
  <span class="gold">${r.gold0} → ${r.gold}v</span><span>Cấp ${r.level}</span><span class="name">${r.locked?'Đã chốt · ':''}${esc(r.target)||'Đang tìm bài'}</span></summary>
- <div class="inner"><div><h2>Đội hình ghi nhận</h2><p>Hàng trước</p>${names(true)}<p>Hàng sau</p>${names(false)}<p>Đồ đã ghi nhận</p>${items||'Chưa xác nhận'}<p>Tranh tướng meta</p>${seen||'Chưa ghi nhận tướng trùng'}<p>Vàng thấp nhất · ${r.low}v</p>
+ <div class="inner"><div><h2>Đội hình ghi nhận</h2>${tracked||`<p>Hàng trước</p>${names(true)}<p>Hàng sau</p>${names(false)}<p>Đồ đã ghi nhận</p>${items||'Chưa xác nhận'}`}<p>Tranh tướng meta</p>${seen||'Chưa ghi nhận tướng trùng'}<p>Vàng thấp nhất · ${r.low}v</p>
  ${diff===null?'':'<p>Máu đầu vòng so với ván có dữ liệu trước · '+(diff>0?'+':'')+diff+'</p>'}</div>
  <div><h2>Thao tác gần nhất</h2><div class="list">${logs||'Chưa có thao tác được ghi'}</div><p class="warn">${esc(r.note)}</p></div></div></details>`;
  }).join('');

@@ -325,3 +325,61 @@ class RosterTests(unittest.TestCase):
         move=self.bot.step(self.state,{"top_comps":[self.comp]},None,None,[],123,now=100,image_path="mock")
         self.assertIn("Thử đưa Kennen",move["action"])
         self.assertIsNotNone(self.bot._pending_place)
+
+    def test_carry_drag_timeout_near_capacity_checks_swap_before_roll(self):
+        b=self.bot
+        b._identity_loaded=True
+        b._last_stage=self.state.stage
+        b._bench_names={0:"Qiyana"}
+        b._board_names={(.3,.61):"Lux"}
+        b.bench_slots=lambda p:[(.219,.71)]
+        b.detect_units=lambda p:([],[(.3,.565)])
+        b.detect_combat=lambda p:False
+        b.detect_item_slots=lambda p:[]
+        b._read_inventory=lambda *a:None
+        b._unstable_slots=lambda *a:False
+        b._pending_place=dict(idx=0,name="Qiyana",target=(.55,.61),t=98)
+        self.state.level=self.state.max_board=2
+        extras={"top_comps":[self.comp],"econ":{"action":"roll"}}
+        with patch.object(b,"_check_slot",return_value={"action":"verify"}) as check:
+            def act(t):
+                return b.step(self.state,extras,None,None,[],123,now=t,image_path="mock")
+            self.assertIn("Chờ xác nhận",act(100)["action"])
+            self.assertEqual(act(102)["action"],"verify")
+            self.assertEqual(check.call_args.kwargs["incoming"],"Qiyana")
+
+
+class SurvivalTests(unittest.TestCase):
+    def test_buy_deployed_pair_late(self):
+        s=GameState(stage="4-2",gold=5,hp=8,hp_fresh=True,shop=[ShopSlot(slot=1,name="Nasus",cost=1)])
+        comp=dict(units=["Vayne"],carry="Vayne")
+        def mark():
+            return shop_marks(s,[comp],Counter(Nasus=2),lambda _:1)[0]["mark"]
+        self.assertEqual(mark(),"buy")
+        s.hp_fresh=False
+        self.assertNotEqual(mark(),"buy")
+        s.hp_fresh=True
+        comp["is_locked"]=True
+        self.assertEqual(mark(),"skip")
+
+    def test_full_board_rejection_allows_carry_check_with_missing_bar(self):
+        b=AutoPlayer()
+        b._place_blocked_stage="4-2"
+        b._bench_full_stage="4-2"
+        b._board_names={(.5,.61):"Varus"}
+        b._bench_names={4:"Vayne"}
+        b.detect_units=lambda path:([],[(.5,.565)])
+        s=GameState(stage="4-2",level=7,gold=4,hp=8)
+        comp=dict(units=["Vayne"],carry="Vayne",front=[])
+        b._bench_names.update({i:"Nasus" for i in range(4)})
+        with patch.object(b,"_check_slot",return_value="checked") as check:
+            self.assertEqual(b._manage_roster(1,s,{"top_comps":[comp]},[],"mock",set(range(9)),False,False,10),"checked")
+            self.assertEqual(check.call_args.kwargs["incoming"],"Vayne")
+
+    def test_critical_unlocked_carry_uses_supported_recipe(self):
+        b=AutoPlayer()
+        b._board_names={(.5,.61):"Vayne"}
+        parts=[(.29,"Kiếm B.F."),(.34,"Gậy Quá Khổ")]
+        args=parts,dict(stage="4-2",units=["Vayne"],carry="Vayne"),[(.5,.565)],[.29,.34],100
+        self.assertIsNone(b._next_item(*args))
+        self.assertEqual(b._next_item(*args,emergency=True)[3]["item"],"Hextech Gunblade")

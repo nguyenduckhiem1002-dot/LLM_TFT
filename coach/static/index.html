@@ -262,12 +262,15 @@
         const labels = {
           off: 'Đã tắt theo dõi', checking: 'Đang kiểm tra dữ liệu',
           training: `Đang train · bước ${t.step || 0}/${t.iters}`,
-          waiting: `Chờ dữ liệu · ${t.changed}/${t.minimum} mẫu thay đổi`,
+          scoring: `Đang so sánh hai adapter trên ${t.test} mẫu`,
+          rejected: "Giữ adapter cũ · bản thử không đạt",
+          waiting: t.next_review ? `Chờ đánh giá đủ ${t.next_review} ván` : `Chờ dữ liệu · ${t.changed}/${t.minimum} mẫu thay đổi`,
           complete: `Đã train xong ${t.iters} bước`, error: 'Lỗi train · xem continuous.log'
         };
         const box = document.getElementById('trainingStatus');
         const model = t.serving ? 'Qwen3 0.6B · ' + t.serving.split('/').slice(-2).join('/') : 'LLM';
-        box.textContent = (labels[t.phase] || 'Chưa rõ trạng thái') + ' · ' + (r.llama_ok ? model : 'LLM mất kết nối')
+        const idleLabel = r.llama_on_demand ? 'MLX chờ yêu cầu' : 'LLM mất kết nối';
+        box.textContent = (labels[t.phase] || 'Chưa rõ trạng thái') + ' · ' + (r.llama_ok ? model : idleLabel)
           + (t.latest && t.serving && t.latest !== t.serving ? ' · Có adapter khác chưa nạp' : '');
         box.title = t.updated ? 'Kiểm tra lúc ' + new Date(t.updated*1000).toLocaleString('vi-VN') : '';
       } catch {

@@ -17,10 +17,13 @@ from PIL import Image, ImageDraw
 from pydantic import BaseModel
 
 from coach.config import (
+    DATA_DIR,
     LATEST_CAPTURE_PATH,
     LATEST_PREVIEW_PATH,
     ROIS_PATH,
+    SCRATCH_DIR,
     VISION_BIN,
+    load_json,
     load_rois,
     save_rois,
 )
@@ -49,13 +52,14 @@ from coach.llm_client import (
 )
 from coach.training_status import training_status
 from coach.round_history import RoundHistory
-from coach.round_learning import event, status as learning_status
+from coach.round_learning import event, performance, status as learning_status
 from coach import scouting
+from coach.matchmaking import MatchmakingTracker, opponent_from_lines
 from coach.meta_scorer import commit_ready, compute_shop_fits, score_comps, verified_comp
 from coach.parser import GameState, ShopSlot, parse_ocr_to_state, _parse_hp
-from coach.rl_store import record_game as record_rl_game, status as rl_status
+from coach.rl_store import build_context, record_game as record_rl_game, remember_context, status as rl_status
 from coach.sample_log import log_sample, observe_units
-from coach.vi_en_map import strip_accents
+from coach.vi_en_map import mapper, strip_accents
 
 app = FastAPI(title="TFT Coach Local")
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -94,7 +98,12 @@ def rounds_page():
 
 @app.get("/api/learning")
 def learning():
-    return learning_status()
+    return dict(learning_status(), performance=performance())
+
+
+@app.post("/api/learning/assisted/{start}")
+def assisted(start: int):
+    return {"marked": HISTORY.mark_assisted(start)}
 
 
 @app.get("/api/rounds")
@@ -143,6 +152,7 @@ def _dedup_units(entries: List[str]) -> List[str]:
 
 
 SCOUT = scouting.Scout(LATEST_CAPTURE_PATH.with_name("scout-return.pending"))
+MATCH = MatchmakingTracker()
 
 
 def _live_resources(state):
@@ -160,7 +170,7 @@ def _compute_top_comps(state: GameState) -> List[Dict[str, Any]]:
     flow = SESSION.tracker.flow_signals()
     pool_signal = {n: float(v["ratio"]) for n, v in flow.items() if v.get("ratio") is not None}
     items, gear, augments = _live_resources(state)
-    return score_comps(
+    comps = score_comps(
         board=combined_board,
         bench=[],
         shop=shop_names,
@@ -173,7 +183,19 @@ def _compute_top_comps(state: GameState) -> List[Dict[str, Any]]:
         stage=state.stage,
         deployed=SESSION.autoplay.tracked_board(),
         contested=SCOUT.counts(state.stage)[1],
+        hp=state.hp,
+        gold=state.gold,
+        streak=state.streak,
+        include_ctx=True,
     )
+    if comps:
+        top0 = comps[0]
+        ctx0 = top0.pop("_ctx", None)
+        if ctx0 is not None and (top0.get("is_locked") or state.stage.startswith(("3-", "4-"))):
+            remember_context(top0["name"], ctx0, state.stage)
+    for c in comps:
+        c.pop("_ctx", None)
+    return comps
 
 
 def _consider_pivot(state, top_comps):
@@ -203,6 +225,7 @@ def index() -> HTMLResponse:
 def health() -> Dict[str, Any]:
     return {
         "llama_ok": check_llama_health(),
+        "llama_on_demand": os.getenv("TFT_LAZY_MLX") == "1",
         "training": training_status(),
         "vision_ok": VISION_BIN.exists(),
         "vision_bin": str(VISION_BIN),
@@ -229,12 +252,17 @@ def _pick_target_comp(state: GameState, top_comps: List[Dict[str, Any]]) -> Opti
     return top_comps[0]
 
 
-def _log_round_sample(state: GameState, advice: Optional[Dict[str, Any]]) -> None:
+def _log_round_sample(state: GameState, advice: Optional[Dict[str, Any]], frame=None) -> None:
     plan = (advice or {}).get("plan")
     if not plan or not state.hp_fresh or not state.gold_fresh:
         return
     think = (advice or {}).get("think", "")
     assistant = f"<think>\n{think}\n</think>\n\n" + json.dumps(plan, ensure_ascii=False)
+    if frame is not None:
+        state = state.model_copy(update={
+            "board":[f"{n or '?'} (ô {k})" for k,n in frame["cells"].items()] or ["chưa rõ"],
+            "bench":[f"{n or '?'} (ô {k})" for k,n in frame["bench"].items()] or ["chưa thấy ô có tướng"],
+            "items":[n or "?" for n in frame["loose"]] if frame["loose"] is not None else ["chưa quét"]})
     log_sample(SYSTEM_DECISION, build_round_plan_prompt(state), assistant)
 
 
@@ -261,11 +289,21 @@ def _autoplay_step(ocr_json: Dict[str, Any], extras: Dict[str, Any]) -> Optional
     ready = SESSION.autoplay.focus_ready(SESSION.window_id)
     full_lines = (ocr_json.get("rois", {}).get("full") or {}).get("lines") or []
     if LATEST_CAPTURE_PATH.exists() and SESSION.state.screen_mode in ("planning_or_combat","non_match_or_uncertain"):
-        if scouting.away_screen(scouting.pixels(LATEST_CAPTURE_PATH)):
+        home_pixels = scouting.pixels(LATEST_CAPTURE_PATH)
+        if scouting.away_screen(home_pixels):
             if ready and SCOUT.returning:
                 return SESSION.autoplay._click(SESSION.window_id,.5,.912,"Về sân nhà","home",time.time())
             return None
         SCOUT.returning = False
+        me_row = scouting.self_row(home_pixels)
+        if me_row is not None:
+            sidebar_names = scouting.players(full_lines, me_row)
+            if sidebar_names:
+                MATCH.observe_sidebar(SESSION.state.stage, sidebar_names.values())
+        if not SESSION.autoplay.planning_frame and SESSION.autoplay.detect_combat(str(LATEST_CAPTURE_PATH)):
+            opp_name = opponent_from_lines(full_lines, MATCH._players)
+            if opp_name:
+                MATCH.record_fight(SESSION.state.stage, opp_name)
     placement = _detect_placement(ocr_json)
     finished = bool(placement and not SESSION.placement_logged and SESSION.game_ops)
     if placement and not SESSION.placement_logged and SESSION.game_ops:
@@ -303,8 +341,9 @@ def _autoplay_step(ocr_json: Dict[str, Any], extras: Dict[str, Any]) -> Optional
             raw = _run_vision(["ocr","--image",str(tmp),"--rois",str(ROIS_PATH),"--only","full"])
             return raw["rois"]["full"]["lines"]
         try:
+            pref = tuple(p for p, _ in MATCH.next_pool())
             scouting.sample(SCOUT, SESSION.autoplay, SESSION.state, extras, full_lines,
-                            SESSION.window_id, str(LATEST_CAPTURE_PATH), capture, ocr)
+                            SESSION.window_id, str(LATEST_CAPTURE_PATH), capture, ocr, preferred=pref)
         except (HTTPException, OSError, subprocess.TimeoutExpired):
             SESSION.autoplay.log.appendleft("Tạm ngừng soi do thiếu ảnh")
         finally:
@@ -328,12 +367,21 @@ def _autoplay_step(ocr_json: Dict[str, Any], extras: Dict[str, Any]) -> Optional
                         event(action["action"]) if action and action.get("ok") else "idle"]
             text = " ".join(strip_accents(l.get("text","")) for l in full_lines)
             blocked = "hang du bi" in text and "day" in text
+        frame = getattr(bot,"field_frame",None) if not finished and ready else None
+        if frame:
+            frame = dict(frame, augments=list(bot.selected_augments.values()),
+                         shop=[s.name for s in st.shop] if st.shop_fresh else None)
+            _log_round_sample(st,SESSION.last_advice,frame)
+        _cur_opp = MATCH._history[-1][2] if MATCH._history and MATCH._history[-1][1] == st.stage else None
         HISTORY.record(st.stage,st.hp,st.gold,st.level,st.target_comp,st.locked_comp,
                        {f"{x},{y}":name for (x,y),name in bot._board_names.items()},
                        {k:sorted(v) for k,v in bot._equipped.items()},
                        {p["name"]:p["opponents"] for p in extras.get("pool_plan",[]) if p.get("opponents")},
                        list(bot.log),placement if finished else None,plan=plan,blocked=blocked,
-                       details=getattr(bot, "review_details", None))
+                       details=getattr(bot, "review_details", None), gold_fresh=st.gold_fresh,
+                       frame=frame,
+                       image=LATEST_CAPTURE_PATH,
+                       opponent=_cur_opp)
     return action
 
 
@@ -367,6 +415,7 @@ def _build_response_extras(state: GameState, top_comps: List[Dict[str, Any]]) ->
         "shop_marks": marks,
         "pool_plan": p_plan,
         "tracker": tracker_dict,
+        "next_opponents": MATCH.next_pool(),
     }
     SESSION.last_extras = extras
     return extras
@@ -448,7 +497,8 @@ def load_demo_state() -> Dict[str, Any]:
     top_comps = _compute_top_comps(SESSION.state)
     extras = _build_response_extras(SESSION.state, top_comps)
     SESSION.last_advice = build_engine_advice(
-        SESSION.state, top_comps, SESSION.tracker, extras.get("item_advice")
+        SESSION.state, top_comps, SESSION.tracker, extras.get("item_advice"),
+        scout_counts=SCOUT.counts(SESSION.state.stage),
     )
     return {
         "state": SESSION.state.model_dump(),
@@ -471,7 +521,8 @@ def buy_unit(req: BuyUnitRequest) -> Dict[str, Any]:
     top_comps = _compute_top_comps(SESSION.state)
     extras = _build_response_extras(SESSION.state, top_comps)
     SESSION.last_advice = build_engine_advice(
-        SESSION.state, top_comps, SESSION.tracker, extras.get("item_advice")
+        SESSION.state, top_comps, SESSION.tracker, extras.get("item_advice"),
+        scout_counts=SCOUT.counts(SESSION.state.stage),
     )
     return {
         "state": SESSION.state.model_dump(),
@@ -635,6 +686,7 @@ def scan_window(req: ScanRequest) -> Dict[str, Any]:
         }
 
     with SCAN_LOCK:
+        mapper.maybe_reload()
         SESSION.window_id = req.window_id
         SESSION.last_scan_ts = time.time()
         t0 = time.perf_counter()
@@ -693,6 +745,7 @@ def scan_window(req: ScanRequest) -> Dict[str, Any]:
             SCOUT.visited.clear()
             SCOUT.stage = ""
             SCOUT.returning = False
+            MATCH.reset()
         if SESSION.autoplay.enabled:
             _fl = (ocr_json.get("rois", {}).get("full") or {}).get("lines") or []
             _joined = " ".join(strip_accents(str(ln.get("text", ""))) for ln in _fl)
@@ -743,9 +796,11 @@ def scan_window(req: ScanRequest) -> Dict[str, Any]:
         if req.skip_if_unchanged and fp == SESSION.last_fingerprint and (SESSION.last_advice is not None or SESSION.last_augment_advice is not None or new_state.screen_mode in ("non_match_or_uncertain", "carousel")):
             if new_state.screen_mode == "planning_or_combat":
                 SESSION.last_advice = build_engine_advice(
-                    SESSION.state, top_comps, SESSION.tracker, extras.get("item_advice")
+                    SESSION.state, top_comps, SESSION.tracker, extras.get("item_advice"),
+                    scout_counts=SCOUT.counts(SESSION.state.stage),
                 )
-                _log_round_sample(SESSION.state, SESSION.last_advice)
+                if not SESSION.autoplay.enabled:
+                    _log_round_sample(SESSION.state, SESSION.last_advice)
             auto_action = _autoplay_step(ocr_json, extras)
             return {
                 "ok": True,
@@ -795,10 +850,12 @@ def scan_window(req: ScanRequest) -> Dict[str, Any]:
         else:
             SESSION.last_augment_advice = None
             advice = build_engine_advice(
-                SESSION.state, top_comps, SESSION.tracker, extras.get("item_advice")
+                SESSION.state, top_comps, SESSION.tracker, extras.get("item_advice"),
+                scout_counts=SCOUT.counts(SESSION.state.stage),
             )
             SESSION.last_advice = advice
-            _log_round_sample(SESSION.state, advice)
+            if not SESSION.autoplay.enabled:
+                _log_round_sample(SESSION.state, advice)
 
         auto_action = _autoplay_step(ocr_json, extras)
         return {
@@ -834,7 +891,8 @@ def api_advise(req: AdviseRequest) -> Dict[str, Any]:
         advice = advise_round_plan(SESSION.state, custom_prompt=req.custom_prompt, top_comps=top_comps)
     else:
         advice = build_engine_advice(
-            SESSION.state, top_comps, SESSION.tracker, extras.get("item_advice")
+            SESSION.state, top_comps, SESSION.tracker, extras.get("item_advice"),
+            scout_counts=SCOUT.counts(SESSION.state.stage),
         )
     SESSION.last_advice = advice
     return {
@@ -885,7 +943,8 @@ def api_owned(req: OwnedRequest) -> Dict[str, Any]:
     top_comps = _compute_top_comps(SESSION.state)
     extras = _build_response_extras(SESSION.state, top_comps)
     SESSION.last_advice = build_engine_advice(
-        SESSION.state, top_comps, SESSION.tracker, extras.get("item_advice")
+        SESSION.state, top_comps, SESSION.tracker, extras.get("item_advice"),
+        scout_counts=SCOUT.counts(SESSION.state.stage),
     )
     return {
         "state": SESSION.state.model_dump(),
@@ -897,6 +956,9 @@ def api_owned(req: OwnedRequest) -> Dict[str, Any]:
 
 @app.post("/api/new-game")
 def api_new_game() -> Dict[str, Any]:
+    if os.getenv("TFT_SINGLE_GAME") == "1":
+        # The previous client may have been restarted during a memory pause.
+        SESSION.window_id = None
     SESSION.state = GameState()
     SESSION.tracker.reset()
     SESSION.last_advice = None
@@ -1122,6 +1184,14 @@ def api_autoplay_status() -> Dict[str, Any]:
     return SESSION.autoplay.status()
 
 
+@app.get("/api/meta")
+def get_meta_status() -> Dict[str, Any]:
+    return {
+        "version": load_json(DATA_DIR / "meta_version.json", {}),
+        "status": load_json(SCRATCH_DIR / "meta" / "status.json", {}),
+    }
+
+
 @app.get("/api/rl")
 def api_rl_status() -> Dict[str, Any]:
     return rl_status()
@@ -1129,6 +1199,8 @@ def api_rl_status() -> Dict[str, Any]:
 
 @app.post("/api/autoplay/toggle")
 def api_autoplay_toggle() -> Dict[str, Any]:
+    if SESSION.autoplay.enabled:
+        HISTORY.mark_assisted()
     SESSION.autoplay.set_enabled(not SESSION.autoplay.enabled)
     return SESSION.autoplay.status()
 
@@ -1139,6 +1211,8 @@ class AutoPlayRequest(BaseModel):
 
 @app.post("/api/autoplay")
 def api_autoplay_set(req: AutoPlayRequest) -> Dict[str, Any]:
+    if SESSION.autoplay.enabled and not req.enabled:
+        HISTORY.mark_assisted()
     SESSION.autoplay.set_enabled(req.enabled)
     return SESSION.autoplay.status()
 
@@ -1254,6 +1328,15 @@ def preview_rois() -> FileResponse:
     return FileResponse(LATEST_PREVIEW_PATH, media_type="image/png")
 
 
+def _auto_window_id(windows):
+    candidates = [w for w in windows if w.get("is_tft_candidate")]
+    if os.getenv("TFT_SINGLE_GAME") == "1":
+        candidates = [w for w in candidates if w.get("owner") == "TFTClient-Mac-Shipping"]
+        if len(candidates) != 1:
+            return None
+    return int(candidates[0]["id"]) if candidates else None
+
+
 def _auto_loop() -> None:
     """Server-side autonomous scan+autoplay loop (does not depend on the HUD webview)."""
     while True:
@@ -1263,11 +1346,11 @@ def _auto_loop() -> None:
         if SESSION.window_id is None:
             try:
                 wins = _run_vision(["list-windows"]).get("windows", [])
-                cand = next((w for w in wins if w.get("is_tft_candidate")), None)
-                if cand:
-                    SESSION.window_id = int(cand["id"])
+                SESSION.window_id = _auto_window_id(wins)
             except Exception:
                 pass
+            if SESSION.window_id is None:
+                time.sleep(1)
             continue
         if SCAN_LOCK.locked():
             continue

@@ -6,6 +6,14 @@ import re
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from coach.parser import GameState
+from coach.pool_math import (
+    contested_level as calc_contested_level,
+    expected_gold_to_hit as calc_expected_gold,
+    hit_distribution,
+    pool_size_for_cost,
+    remaining_copies,
+    tier_remaining,
+)
 from coach.vi_en_map import strip_accents
 
 SHOP_ODDS: Dict[int, Tuple[int, int, int, int, int]] = {
@@ -287,7 +295,8 @@ def shop_marks(
         early = stg < (3,1)
         can_finish = (early and owned_cnt < 3 and offered[norm_name]+owned_cnt >= 3
                       and cost*(3-owned_cnt) <= int(state.gold or 0))
-        if can_finish or (owned_cnt == 2 and (stg < (4, 1) or norm_name in comp1_units)):
+        survival = state.hp_fresh and 0 < (state.hp or 0) <= 35
+        if can_finish or (owned_cnt == 2 and (stg < (4, 1) or norm_name in comp1_units or survival)):
             mark, label, priority = "buy", "LÊN 2★", 10
             priority += 3 * (norm_name in comp1_units) + owned_cnt
             reason = "Hoàn thành 2★ giữ máu"
@@ -405,11 +414,103 @@ def pool_plan(
     return [r[2] for r in rows]
 
 
+def pool_report(
+    state: GameState,
+    comp: Optional[Dict[str, Any]],
+    owned: Counter,
+    scouted: Counter,
+    rivals: Counter,
+    cost_of: Callable[[str], Optional[int]],
+) -> Dict[str, Any]:
+    """Compute Hypergeometric hit probability and expected gold to hit for comp targets."""
+    if not comp:
+        return {"targets": [], "contested_level": "open", "expected_gold_to_hit": None}
+
+    level = max(1, min(10, int(state.level or 1)))
+    three_star = {strip_accents(u) for u in comp.get("three_star", [])}
+    carry_norm = strip_accents(comp.get("carry", ""))
+    owned_norm = {strip_accents(k): int(v) for k, v in owned.items()}
+    scout_norm = {strip_accents(k): int(v) for k, v in scouted.items()}
+    rival_norm = {strip_accents(k): int(v) for k, v in rivals.items()}
+
+    raw_targets: List[str] = []
+    for u in [comp.get("carry", ""), *comp.get("three_star", []), *comp.get("front", [])]:
+        if u and u not in raw_targets:
+            raw_targets.append(u)
+
+    total_removed_by_cost: Dict[int, int] = {}
+    for u_name, cnt in owned_norm.items():
+        c = max(1, min(5, int(cost_of(u_name) or 3)))
+        total_removed_by_cost[c] = total_removed_by_cost.get(c, 0) + cnt
+    for u_name, cnt in scout_norm.items():
+        c = max(1, min(5, int(cost_of(u_name) or 3)))
+        total_removed_by_cost[c] = total_removed_by_cost.get(c, 0) + cnt
+
+    severity = {"open": 0, "light": 1, "heavy": 2, "dead": 3}
+    worst_level = "open"
+    primary_eg: Optional[float] = None
+    targets_out: List[Dict[str, Any]] = []
+    kind = plan_type(comp)[0]
+
+    for unit in raw_targets:
+        norm_u = strip_accents(unit)
+        cost = max(1, min(5, int(cost_of(unit) or 3)))
+        own_cnt = owned_norm.get(norm_u, 0)
+        sc_cnt = scout_norm.get(norm_u, 0)
+        rv_cnt = rival_norm.get(norm_u, 0)
+        target_copies = 9 if norm_u in three_star else 3
+        if own_cnt < 3:
+            need = 3 - own_cnt
+        elif norm_u in three_star and own_cnt < 9:
+            need = 9 - own_cnt
+        else:
+            need = 0
+
+        pool = pool_size_for_cost(cost)
+        rem = remaining_copies(cost, own_cnt, sc_cnt)
+        R = tier_remaining(cost, removed_total=total_removed_by_cost.get(cost, 0))
+        dist = hit_distribution(level, cost, rem, R)
+        p_hit_shop = round(1.0 - dist[0], 4)
+        eg = calc_expected_gold(level, cost, rem, R, need) if need > 0 else 0.0
+        impossible = math.isinf(eg)
+        eg_json = None if impossible else round(eg, 1)
+        c_lvl = calc_contested_level(rv_cnt, sc_cnt, pool, rem, max(1, need) if own_cnt < target_copies else 0)
+
+        entry: Dict[str, Any] = {
+            "name": unit,
+            "cost": cost,
+            "owned": own_cnt,
+            "need": need,
+            "remaining": rem,
+            "p_hit_shop": p_hit_shop,
+            "expected_gold": eg_json,
+            "contested": c_lvl,
+        }
+        if impossible:
+            entry["impossible"] = True
+        targets_out.append(entry)
+
+        if norm_u == carry_norm or norm_u in three_star:
+            if severity[c_lvl] > severity[worst_level]:
+                worst_level = c_lvl
+        if (kind == "reroll" and norm_u in three_star and primary_eg is None) or (
+            norm_u == carry_norm and primary_eg is None
+        ):
+            primary_eg = eg_json
+
+    return {
+        "targets": targets_out,
+        "contested_level": worst_level,
+        "expected_gold_to_hit": primary_eg,
+    }
+
+
 def build_engine_advice(
     state: GameState,
     top_comps: List[Dict[str, Any]],
     tracker: Any,
     item_advice: Optional[Dict[str, Any]] = None,
+    scout_counts: Optional[Tuple[Counter, Counter]] = None,
 ) -> Dict[str, Any]:
     """Assemble full deterministic round advice in the existing advice shape."""
     comp1 = None
@@ -420,6 +521,15 @@ def build_engine_advice(
             comp1 = top_comps[0]
 
     econ = econ_decision(state, comp1)
+    scouted, rivals = scout_counts if scout_counts is not None else (Counter(), Counter())
+    pool = pool_report(state, comp1, tracker.owned, scouted, rivals, tracker.cost_of)
+    pivot_hint = False
+    if comp1 and plan_type(comp1)[0] == "reroll" and pool["contested_level"] == "dead" and econ["action"] == "roll":
+        econ["action"] = "save"
+        econ["rolls"] = 0
+        econ["reason"] = "Pool cạn – cân nhắc pivot."
+        pivot_hint = True
+
     marks = shop_marks(state, top_comps, tracker.owned, tracker.cost_of)
     buy_list = [m["name"] for m in marks if m["mark"] in ("buy", "flex", "pair") and m["affordable"]]
 
@@ -446,25 +556,36 @@ def build_engine_advice(
     notes: List[str] = []
     if state.hp <= 25 and state.gold >= 16 and econ["action"] == "save":
         notes.append("Máu thấp (≤25) nhưng vẫn còn vàng — cân nhắc roll giữ máu.")
+    if (
+        pool["expected_gold_to_hit"] is not None
+        and pool["expected_gold_to_hit"] > (state.gold or 0) + 30
+        and pool["contested_level"] == "heavy"
+    ):
+        notes.append(f"Pool bị tranh mạnh — cần ~{pool['expected_gold_to_hit']}v để hoàn thành.")
     tracker_events = tracker.to_dict().get("events", [])
     notes.extend(tracker_events[-3:])
 
+    plan_dict: Dict[str, Any] = {
+        "action": econ["action"],
+        "reserve": econ["reserve"],
+        "rolls": econ["rolls"],
+        "level_target": econ["level_target"],
+        "buy": buy_list,
+        "sell": [],
+        "in": [],
+        "out": [],
+        "carry": carry,
+        "items": items_map,
+        "front": front,
+    }
+    if pivot_hint:
+        plan_dict["pivot_hint"] = True
+
     return {
-        "plan": {
-            "action": econ["action"],
-            "reserve": econ["reserve"],
-            "rolls": econ["rolls"],
-            "level_target": econ["level_target"],
-            "buy": buy_list,
-            "sell": [],
-            "in": [],
-            "out": [],
-            "carry": carry,
-            "items": items_map,
-            "front": front,
-        },
+        "plan": plan_dict,
         "think": econ["reason"],
         "notes": notes,
+        "pool": pool,
         "source": "engine",
         "is_fallback": False,
         "llm_ms": 0.0,

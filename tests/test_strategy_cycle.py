@@ -27,7 +27,11 @@ class StrategyCycle(unittest.TestCase):
     def test_stage_and_lock(self):
         comps = [dict(name="Late", units=["Jhin", "Taric"], carry="Jhin", front=["Taric"]),
                  dict(name="Early", units=["Lucian", "Taric"], carry="Lucian", front=["Taric"])]
-        with patch("coach.meta_scorer.load_meta_comps", return_value=comps):
+        # Live shop observations update champion_costs.json during a session.
+        costs = {"Taric": 1, "Lucian": 2, "Jhin": 4}
+        with patch("coach.meta_scorer.load_meta_comps", return_value=comps), \
+             patch("coach.meta_scorer.load_cached", return_value=costs), \
+             patch("coach.meta_scorer.rl_store.comp_bonus", return_value=0):
             def best(stage, lock=None):
                 return score_comps(["Taric","Jhin"], [], ["Lucian"], {}, [], stage=stage, locked_comp=lock)[0]["name"]
             self.assertEqual(best("2-1"), "Early")

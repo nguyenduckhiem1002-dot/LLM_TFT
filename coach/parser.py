@@ -42,6 +42,7 @@ class GameState(BaseModel):
     hp_fresh: bool = True
     hp_candidate: Optional[int] = Field(default=None, exclude=True)
     gold_fresh: bool = True
+    shop_fresh: bool = True
     streak: str = ""
     max_board: Optional[int] = None
     shop: List[ShopSlot] = Field(default_factory=list)
@@ -58,6 +59,7 @@ class GameState(BaseModel):
     locked_comp: Optional[str] = None
     auto_committed: bool = False
     locked_carry: Optional[str] = None
+    pool_hint: str = ""
     screen_mode: str = "unknown"
     ocr_confidence: str = "high"
     warnings: List[str] = Field(default_factory=list)
@@ -74,6 +76,7 @@ class GameState(BaseModel):
             "hp": self.hp,
             "hp_fresh": self.hp_fresh,
             "gold_fresh": self.gold_fresh,
+            "shop_fresh": self.shop_fresh,
             "shop": [s.model_dump() for s in self.shop],
             "traits": self.traits,
             "augments": self.augments,
@@ -394,6 +397,7 @@ def parse_ocr_to_state(ocr_json: Dict[str, Any], prev: Optional[GameState] = Non
     state.gold_fresh = g is not None and 0 <= g <= 999
     parsed_traits = _parse_traits(rois["traits"].get("text", "")) if "traits" in rois else {}
 
+    state.shop_fresh = False
     shop_slots: List[ShopSlot] = []
     for i in range(1, 6):
         key = f"shop_{i}"
@@ -564,6 +568,7 @@ def parse_ocr_to_state(ocr_json: Dict[str, Any], prev: Optional[GameState] = Non
 
         if shop_slots:
             state.shop = shop_slots
+            state.shop_fresh = True
         elif all_shop_rois_present_empty and has_level and has_gold:
             state.shop = []
         elif not state.stage.endswith("-4"):

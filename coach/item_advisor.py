@@ -84,20 +84,13 @@ RECIPE_MAP_SERIALIZED: Dict[str, Dict[str, str]] = {
 }
 
 
-_CHAMPION_BIS_CACHE: Optional[Dict[str, Any]] = None
-
-
 def load_champion_bis() -> Dict[str, Any]:
     """Per-champion standard item list (BiS) built from all MetaTFT + curated comps."""
-    global _CHAMPION_BIS_CACHE
-    if _CHAMPION_BIS_CACHE is None:
-        from pathlib import Path
-        path = Path(__file__).resolve().parent.parent / "data" / "champion_bis.json"
-        try:
-            _CHAMPION_BIS_CACHE = json.loads(path.read_text(encoding="utf-8"))
-        except Exception:
-            _CHAMPION_BIS_CACHE = {}
-    return _CHAMPION_BIS_CACHE
+    from pathlib import Path
+    from coach.data_store import load_cached
+
+    path = Path(__file__).resolve().parent.parent / "data" / "champion_bis.json"
+    return load_cached(path, {}) or {}
 
 
 def item_vi_info(item_name: str) -> Dict[str, str]:

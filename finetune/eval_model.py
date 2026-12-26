@@ -1,69 +1,69 @@
-"""Evaluate JSON validity and action accuracy on a JSONL test set via llama-server."""
-
+"""Offline reporting via a local chat endpoint. Does not select adapters."""
 import argparse
+from collections import Counter, defaultdict
 import json
-import sys
 from pathlib import Path
-from typing import Any, Dict, Optional
+import sys
+
 import requests
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from coach.llm_client import _extract_think_and_json
-from coach.vi_en_map import strip_accents
+from finetune.eval_gate import compute_aggregate_metrics
+from finetune.metrics import diagnostics, strict_object
 
 
-def extract_json(text: str) -> Optional[Dict[str, Any]]:
-    _, obj = _extract_think_and_json(text)
-    return obj if isinstance(obj, dict) else None
+def _eval_file(test_file: Path, url: str) -> dict:
+    totals = defaultdict(Counter)
+    counts = defaultdict(Counter)
+    checks = []
+    for line in test_file.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        messages = json.loads(line)["messages"]
+        if diagnostics(messages, "")[0] == "excluded":
+            counts["excluded"]["invalid_reference"] += 1
+            totals["excluded"]["invalid_reference"] += 1
+            continue
+        response = requests.post(url, json={"messages": messages[:-1],
+                                 "temperature": 0.0, "max_tokens": 384}, timeout=60)
+        response.raise_for_status()
+        prediction = response.json()["choices"][0]["message"]["content"]
+        if not isinstance(prediction, str):
+            raise ValueError("Missing generated text")
+        task, scores = diagnostics(messages, prediction)
+        totals[task].update(scores)
+        counts[task].update(scores.keys())
+        if task in ("plan", "action", "pick", "holder"):
+            gold_obj = strict_object(messages[-1]["content"]) or {}
+            pred_obj = strict_object(prediction) or {}
+            checks.append({
+                "task": task,
+                "metrics": scores,
+                "gold_action": gold_obj.get("action"),
+                "pred_action": pred_obj.get("action"),
+            })
+    if not counts:
+        raise ValueError("Empty test set")
+    out = {task: {k: {"mean": totals[task][k]/n, "n": n}
+                  for k, n in metrics.items()}
+           for task, metrics in counts.items()}
+    out["aggregate"] = compute_aggregate_metrics(checks)
+    return out
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Evaluate TFT-Qwen3-0.6B against a JSONL test set.")
-    parser.add_argument("--test-file", type=Path, default=Path(__file__).resolve().parent.parent / "data" / "finetune" / "test.jsonl")
-    parser.add_argument("--url", type=str, default="http://127.0.0.1:8080/v1/chat/completions")
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--test-file", type=Path, default=ROOT/"data/finetune/test.jsonl")
+    parser.add_argument("--hard-file", type=Path, default=None)
+    parser.add_argument("--url", default="http://127.0.0.1:8080/v1/chat/completions")
     args = parser.parse_args()
-
-    lines = [ln for ln in args.test_file.read_text(encoding="utf-8").splitlines() if ln.strip()]
-    total = len(lines)
-    valid_json = 0
-    action_match = 0
-    action_total = 0
-
-    for idx, ln in enumerate(lines, start=1):
-        rec = json.loads(ln)
-        msgs = rec["messages"]
-        gold_text = msgs[-1]["content"]
-        gold_json = extract_json(gold_text) or {}
-
-        resp = requests.post(
-            args.url,
-            json={"messages": msgs[:-1], "temperature": 0.0, "max_tokens": 260},
-            timeout=30,
-        ).json()
-        pred_text = resp["choices"][0]["message"]["content"]
-        pred_json = extract_json(pred_text)
-
-        if pred_json is not None:
-            valid_json += 1
-        for key in ("action", "pick", "holder"):
-            if key not in gold_json:
-                continue
-            action_total += 1
-            gold_v, pred_v = gold_json.get(key), (pred_json or {}).get(key)
-            if key == "holder" and isinstance(gold_v, str) and isinstance(pred_v, str):
-                ok = strip_accents(gold_v) == strip_accents(pred_v)
-            else:
-                ok = pred_v == gold_v
-            if ok:
-                action_match += 1
-            break
-
-        print(f"[{idx}/{total}] valid_json={pred_json is not None} pred={pred_json}")
-
-    print(f"\nSummary: valid_json={valid_json}/{total}, primary_match={action_match}/{action_total}")
+    report = _eval_file(args.test_file, args.url)
+    if args.hard_file and args.hard_file.is_file():
+        report["hard_cases"] = _eval_file(args.hard_file, args.url)
+    print(json.dumps(report, indent=2))
 
 
 if __name__ == "__main__":

@@ -20,7 +20,7 @@ if [[ "${1:-}" == "--resume" ]]; then
   RESUME_FLAG=(--resume-adapter-file "$ROOT_DIR/model/lora/adapters.safetensors")
 fi
 
-# Refresh dataset from built-in + live scan log before training.
+# Refresh dataset from built-in exercises and local meta references before training.
 "$ROOT_DIR/.venv/bin/python" "$ROOT_DIR/finetune/prepare_data.py"
 
 N_TRAIN=$(grep -c . "$ROOT_DIR/data/finetune/train.jsonl" || true)

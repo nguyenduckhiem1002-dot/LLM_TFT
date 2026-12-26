@@ -112,6 +112,15 @@ class ReviewTest(unittest.TestCase):
         self.assertFalse(meta["locked"])
         self.assertEqual(rl.team_evidence(dict(r,target="private")), {})
 
+    def test_retry_failed_live_batch_individually(self):
+        for n in range(1,4):
+            self.history.record(f"4-{n}",25,41,7,"Bodyguard Jax",True,{},{},{},[],timestamp=300+n)
+        rl.live_tick(self.root,lambda _: (_ for _ in ()).throw(ValueError()))
+        for f in (self.root/"live_errors").glob("*.json"):
+            rl.atomic(f,dict(error="ValueError",retry=0))
+        rl.live_tick(self.root,self.teacher)
+        self.assertEqual(len(self.teacher.call_args.args[0]["rounds"]),1)
+
     def test_teacher_batches_backlog_without_cross_stage_findings(self):
         for n in range(1,6):
             self.history.record(f"4-{n}",25,41,7,"Bodyguard Jax",True,{},{},{},["frontmost"],timestamp=300+n)

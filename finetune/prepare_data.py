@@ -28,7 +28,7 @@ def build_sample_records() -> List[Dict[str, Any]]:
                         'Nghĩ ngắn rồi trả JSON {"action": "save|level|roll", "buy": [], "sell": [], "in": [], "out": [], "carry": "", "items": {}, "front": []}.\n'
                         "Vòng 4-3. Level 7 (XP 38/60), vàng 44, máu 57, ra sân tối đa 7. Chuỗi: thắng 3. Mốc top 4: level 7.3, máu 56.\n"
                         "Đội meta: Renegade Qiyana (Ekko, Evelynn, Gragas, Graves, K'Sante, Kennen, Qiyana).\n"
-                        "Trên sân: Ekko 2★ [Evenshroud, Spirit Visage], Neeko 1★, Evelynn 3★, Gragas 3★, Ezreal 3★ [Red Buff], Viego 1★.\n"
+                        "Trên sàn: Ekko 2★ [Evenshroud, Spirit Visage], Neeko 1★, Evelynn 3★, Gragas 3★, Ezreal 3★ [Red Buff], Viego 1★.\n"
                         "Hàng chờ: K'Sante 2★, Qiyana 2★ [Edge of Night, Hand Of Justice], Swain 1★, Kennen 1★, Yone 1★.\n"
                         "Đồ chờ: Tear Of The Goddess, Recurve Bow, Giant's Belt, B.F. Sword.\n"
                         "Shop: Braum 3v, Bard 3v, Renekton 2v, Seraphine 2v, Neeko 1v.\n"
@@ -102,6 +102,25 @@ def validate_record(rec: Dict[str, Any]) -> bool:
     return "user" in roles and "assistant" in roles and all(str(m["content"]).strip() for m in msgs)
 
 
+def training_record(rec):
+    """Normalize a reviewed chat record and reject unsupported legacy decisions."""
+    from finetune.metrics import strict_object, valid_shape
+    if not isinstance(rec,dict) or not validate_record(rec):
+        raise ValueError("Invalid training record")
+    messages = rec["messages"]
+    if (messages[-1]["role"] != "assistant" or
+            not all(isinstance(m["content"],str) for m in messages)):
+        raise ValueError("Invalid chat roles or content")
+    if "object JSON" in messages[0]["content"] or _user_content(rec).startswith("Kế hoạch vòng chuẩn bị:"):
+        obj = strict_object(messages[-1]["content"])
+        schemas = [dict(action="save"),dict(pick=1),dict(holder=""),
+                   dict(action="save",buy=[],sell=[],**{"in":[]},out=[],carry="",items={},front=[])]
+        if not any(valid_shape(obj,schema) for schema in schemas):
+            raise ValueError("Unreviewed or invalid decision schema. Use finetune.legacy_review for old logs.")
+    return dict(rec,messages=[dict(m,content=m["content"].replace("Trên sân:", "Trên sàn:"))
+                              if m["role"]=="user" else m for m in messages])
+
+
 def _user_content(rec: Dict[str, Any]) -> str:
     return next((str(m["content"]) for m in rec["messages"] if m["role"] == "user"), "")
 
@@ -113,7 +132,7 @@ def dedupe_and_split(
     seen = set()
     unique: List[Dict[str, Any]] = []
     for rec in records:
-        key = hashlib.sha1(_user_content(rec).strip().encode("utf-8")).hexdigest()
+        key = hashlib.sha1(prompt_key(rec).encode("utf-8")).hexdigest()
         if key in seen:
             continue
         seen.add(key)
@@ -121,11 +140,52 @@ def dedupe_and_split(
     random.Random(seed).shuffle(unique)
     n = len(unique)
     if n < 3:
-        return unique or [], unique[:1], unique[-1:] if unique else []
+        raise ValueError("Need at least three distinct prompts")
     n_test = max(1, int(n * 0.1))
     n_val = max(1, int(n * 0.1))
     n_train = n - n_test - n_val
     return unique[:n_train], unique[n_train:n_train + n_val], unique[n_train + n_val:]
+
+
+def prompt_key(record):
+    return _user_content(record).strip().replace("Trên sân:", "Trên sàn:")
+
+
+def fixed_split(records, directory, initialize=dedupe_and_split):
+    """Pin full labels as well as prompts. Existing test/valid files are adopted once."""
+    directory.mkdir(parents=True, exist_ok=True)
+    paths = [directory / (name + ".jsonl") for name in ("valid", "test")]
+    manifest = directory / "holdout.sha256"
+    if not manifest.exists() and not any(path.exists() for path in paths):
+        _, valid, test = initialize(records)
+        for path, rows in zip(paths, (valid, test)):
+            write_jsonl(path, rows)
+    if not all(path.is_file() for path in paths):
+        raise ValueError("Incomplete holdout")
+    digest = " ".join(hashlib.sha256(path.read_bytes()).hexdigest() for path in paths)
+    if manifest.exists() and manifest.read_text() != digest:
+        raise ValueError("Holdout changed")
+    seen = set()
+    parts = []
+    for path in paths:
+        rows = [json.loads(line) for line in path.read_text().splitlines()]
+        if not rows:
+            raise ValueError("Empty holdout")
+        for row in rows:
+            if not validate_record(row) or prompt_key(row) in seen:
+                raise ValueError("Invalid or overlapping holdout")
+            seen.add(prompt_key(row))
+        parts.append(rows)
+    train = {}
+    for row in records:
+        key = prompt_key(row)
+        if key not in seen:
+            train[key] = row
+    if not train:
+        raise ValueError("Empty training split")
+    if not manifest.exists():
+        manifest.write_text(digest)
+    return list(train.values()), *parts
 
 
 def write_jsonl(path: Path, records: List[Dict[str, Any]]) -> None:
@@ -138,25 +198,41 @@ def write_jsonl(path: Path, records: List[Dict[str, Any]]) -> None:
 def main() -> None:
     root = Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser(description="Prepare MLX LoRA JSONL dataset.")
-    parser.add_argument("--input", type=Path, default=None, help="Optional extra raw JSONL file to merge in.")
+    parser.add_argument("--input", type=Path, default=None, help="Optional reviewed JSONL file to merge in.")
     parser.add_argument(
         "--log",
         type=Path,
-        default=root / ".runtime" / "finetune_log.jsonl",
-        help="Live decision log appended by the coach (merged & deduped by prompt).",
+        default=None,
+        help="Explicitly reviewed decision log only.",
     )
     parser.add_argument("--no-builtin", action="store_true", help="Exclude the built-in starter examples.")
+    parser.add_argument("--no-balance", action="store_true", help="Disable class-balanced oversampling on train.")
     parser.add_argument("--out-dir", type=Path, default=root / "data" / "finetune")
     args = parser.parse_args()
 
     raw_records: List[Dict[str, Any]] = []
     if not args.no_builtin:
-        raw_records.extend(build_sample_records())
+        from finetune.replay import exercises
+        raw_records.extend(exercises(json.loads((root/"data/champion_bis.json").read_text()),
+                                     json.loads((root/"data/meta_comps.json").read_text())))
     meta_path = args.out_dir / "metatft.jsonl"
+    early_path = args.out_dir / "early_slam.jsonl"
+    hard_path = args.out_dir / "hard_cases.jsonl"
+    hard_keys = set()
+    if hard_path.exists():
+        for ln in hard_path.read_text(encoding="utf-8").splitlines():
+            if ln.strip():
+                try:
+                    hard_keys.add(prompt_key(json.loads(ln)))
+                except Exception:
+                    pass
     log_count = 0
-    for path in (args.log, args.input, meta_path if meta_path.exists() else None):
+    for path in (args.log, args.input, meta_path if meta_path.exists() else None, early_path if early_path.exists() else None):
         if not path or not path.exists():
             continue
+        if path.resolve() in ((root/".runtime/finetune_log.jsonl").resolve(),
+                              (root/".runtime/legacy-review/source.jsonl").resolve()):
+            parser.error("Raw logs cannot be used for training. Run finetune.legacy_review.")
         for ln in path.read_text(encoding="utf-8").splitlines():
             if not ln.strip():
                 continue
@@ -165,16 +241,19 @@ def main() -> None:
             except json.JSONDecodeError:
                 continue
             if validate_record(rec):
-                raw_records.append(rec)
+                norm_rec = training_record(rec)
+                if prompt_key(norm_rec) not in hard_keys:
+                    raw_records.append(norm_rec)
                 if path == args.log:
                     log_count += 1
 
     records = [r for r in raw_records if validate_record(r)]
-    train_recs, val_recs, test_recs = dedupe_and_split(records)
+    train_recs, val_recs, test_recs = fixed_split(records, args.out_dir)
+    if not args.no_balance:
+        from finetune.balance import balance
+        train_recs = balance(train_recs)
 
     write_jsonl(args.out_dir / "train.jsonl", train_recs)
-    write_jsonl(args.out_dir / "valid.jsonl", val_recs)
-    write_jsonl(args.out_dir / "test.jsonl", test_recs)
     print(
         f"Wrote train={len(train_recs)}, valid={len(val_recs)}, test={len(test_recs)} "
         f"to {args.out_dir} (live log samples: {log_count})"
@@ -182,4 +261,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     main()

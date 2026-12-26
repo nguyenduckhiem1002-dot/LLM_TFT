@@ -110,7 +110,7 @@ def targets(comps):
     return result
 
 
-def sample(scout, bot, state, extras, lines, wid, path, capture, ocr):
+def sample(scout, bot, state, extras, lines, wid, path, capture, ocr, preferred=()):
     """Inspect one enemy during combat. Always return home."""
     wanted = targets(extras.get("top_comps", []))
     if (not wanted or not re.fullmatch(r"[2-4]-[12356]",state.stage or "")
@@ -128,7 +128,8 @@ def sample(scout, bot, state, extras, lines, wid, path, capture, ocr):
     names = players(lines,me)
     if not names:
         return
-    row = min(names, key=lambda i:(names[i] in scout.visited,i))
+    preferred_set = set(preferred or ())
+    row = min(names, key=lambda i: (names[i] in scout.visited, names[i] not in preferred_set, i))
     player = names[row]
     if player in scout.visited:
         scout.visited.clear()

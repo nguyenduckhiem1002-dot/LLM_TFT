@@ -57,6 +57,18 @@ CAROUSEL_CLICKS: List[Tuple[float, float]] = [(0.5, 0.5), (0.45, 0.55), (0.55, 0
 # Bottom "Chọn Một" 3-card item picker card centers.
 
 
+def combat_banner(lines):
+    # A magnetic remover tooltip also mentions "giao tranh".
+    for line in lines:
+        text = re.sub("[^a-z]", "", strip_accents(line.get("text","")))
+        if text != "giaotranh":
+            continue
+        box = line.get("box")
+        if not box or (len(box)==4 and .35<=box[0]+box[2]/2<=.65 and box[1]<.30):
+            return True
+    return False
+
+
 class AutoPlayer:
     def __init__(self) -> None:
         self.enabled: bool = False
@@ -95,6 +107,8 @@ class AutoPlayer:
         self._inspect = None
         self._inspected = set()
         self._craft = None
+        self._deferred_items = set()
+        self._gear_turn = None
         self._hover_index = 0
         self._hovered = set()
         self._unread_icons = {}
@@ -141,6 +155,8 @@ class AutoPlayer:
         self._drag_budget.clear()
         self._sell_budget.clear()
         self._orb_target = None
+        self._deferred_items.clear()
+        self._gear_turn = None
         self._pending_buys = self._craft = self._hover_pending = None
         self._buy_budget.clear()
         self._bench_full_stage = ""
@@ -632,11 +648,22 @@ class AutoPlayer:
     def _item_key(title):
         return item_key(title)
 
+    def _defer_item(self, holder, item):
+        # A failed drag may move the inventory or unit. Coordinates are not identity.
+        self._deferred_items.add((holder, self._item_key(item)))
+        self.log.appendleft(f"Chưa xác nhận {item} cho {holder}, hoãn đến vòng sau")
+
+    def _expire_craft(self, now):
+        if self._craft and now - self._craft["time"] > 5:
+            self._defer_item(self._craft["holder"], self._craft["item"])
+            self._craft = None
+
     def _confirm_item(self, slots, now):
         if not self._equip_check:
             return
         holder, item, before, started = self._equip_check
         if now-started > 5:
+            self._defer_item(holder, item)
             self._equip_check = None
             return
         if len(slots) == before-1:
@@ -722,6 +749,9 @@ class AutoPlayer:
                 continue
             if weight < .015 and (name != comp.get("carry") or len(used) != 2):
                 continue
+            if (minimum == .015 and name != comp.get("carry") and weight < .35
+                    and not comp.get("is_locked") and comp.get("fit_level") != "strong"):
+                continue
             if weight < minimum or len(used) >= 3 or item_key(item) in used:
                 continue
             nearby = [(bx,by+.045) for bx,by in bars if abs(bx-x)<.03 and abs(by+.045-y)<.035]
@@ -731,26 +761,26 @@ class AutoPlayer:
 
     def _next_item(self, known, comp, bars, slots, now, emergency=False):
         # A second drag requires the first icon to disappear and the same holder to remain.
+        self._expire_craft(now)
         if self._craft:
             c = self._craft
-            if now - c["time"] > 5:
-                self._craft = None
-            else:
-                if len(slots) != c["before"] - 1:
-                    return None
-                plan = (self._emergency_holder(c["item"], bars, comp, c.get("minimum", .35)) if c.get("emergency")
-                        else self._equip_plan(c["item"], comp, bars))
-                if plan and plan[0] == c["holder"] and any(
-                    name == c["part"] for y, name in known
-                ):
-                    y = next(y for y,name in known if name == c["part"])
-                    return y, c["part"], plan, None
+            if len(slots) != c["before"] - 1:
                 return None
+            plan = (self._emergency_holder(c["item"], bars, comp, c.get("minimum", .35)) if c.get("emergency")
+                    else self._equip_plan(c["item"], comp, bars))
+            if plan and plan[0] == c["holder"] and any(
+                name == c["part"] for y, name in known
+            ):
+                y = next(y for y,name in known if name == c["part"])
+                return y, c["part"], plan, None
+            return None
         aliases = {strip_accents(v): row["en"] for row in COMPONENTS for v in row.values()}
         parts = sum(strip_accents(title) in aliases for _,title in known)
         phase = self._stage_tup(comp.get("stage", ""))[0]
         surplus = phase >= 3 and parts >= 4 and (comp.get("is_locked") or comp.get("fit_level") == "strong")
         minimum = .004 if emergency and comp.get("is_locked") else (.015 if surplus else .35)
+        if emergency and phase >= 3 and comp.get("carry") in self._board_names.values():
+            minimum = min(minimum, .015)
         choices = []
         def item_order(pair):
             trait = emblem_name(pair[1])
@@ -764,7 +794,7 @@ class AutoPlayer:
             part = aliases.get(strip_accents(title))
             if not part:
                 plan = self._equip_plan(title, comp, bars) or self._spare_holder(title,comp,bars)
-                if plan:
+                if plan and (plan[0], self._item_key(title)) not in self._deferred_items:
                     return y, title, plan, None
                 continue
             for other, title2 in known[i+1:]:
@@ -777,7 +807,9 @@ class AutoPlayer:
                 fallback = not plan and (emergency or surplus)
                 if fallback:
                     plan = self._emergency_holder(item, bars, comp, minimum)
-                if plan:
+                # An unconfirmed drag may have left a component on this unit.
+                # A different recipe could combine with it unintentionally.
+                if plan and not any(h == plan[0] for h, _ in self._deferred_items):
                     pending = dict(before=len(slots), part=title2, item=item, holder=plan[0], time=now,
                                    emergency=fallback, minimum=minimum)
                     popularity = self._alternatives.get(re.sub("[^a-z]", "", plan[0].lower()), {}).get(item, 0)
@@ -1051,6 +1083,19 @@ class AutoPlayer:
             if candidate:
                 i, name = candidate
                 return self._check_slot(wid,"sell",i,expected=name)
+        carry_waiting = (phase >= 3 and comp.get("carry") in bench.values()
+                         and comp.get("carry") not in self._board_names.values())
+        if (not combat and (carry_waiting or not urgent or len(slots)==9) and phase>=2 and self._swapped_stage != stage and len(bench)
+                and self._board_names and (
+                    (carry_waiting and (self._place_blocked_stage == stage or getattr(self,"_check_carry_swap",False)
+                                        or getattr(self,"review_details",{}).get("full_board")))
+                    or sum(y>=.31 for _,y in self.detect_units(path)[1])>=int(state.max_board or state.level or 1))):
+            roles = {n:self._roles.get(n) or self._role_for(n,comp) for n in bench.values()}
+            candidate = upgrade(bench,self._board_names,comp,phase,roles,costs,copies,self._rejected)
+            if candidate:
+                i,pos,incoming,outgoing = candidate
+                self._rejected.add(candidate[2:])
+                return self._check_slot(wid,"out",i,pos=pos,incoming=incoming,outgoing=outgoing)
         blocked = self._bench_full_stage == stage
         surplus = locked and any(n not in comp["units"] for n in bench.values())
         if not combat and ((len(slots)>=8 and (len(slots)==9 or blocked or not urgent))
@@ -1064,18 +1109,8 @@ class AutoPlayer:
                 i = min(unknown)
                 self._examined.add(i)
                 return self._check_slot(wid,"read",i)
-        carry_waiting = (phase >= 3 and comp.get("carry") in bench.values()
-                         and comp.get("carry") not in self._board_names.values())
         if len(slots)<9 and urgent and not carry_waiting:
             return None
-        if (not combat and phase>=2 and self._swapped_stage != stage and len(bench)
-                and self._board_names and sum(y>=.31 for _,y in self.detect_units(path)[1])>=int(state.max_board or state.level or 1)):
-            roles = {n:self._roles.get(n) or self._role_for(n,comp) for n in bench.values()}
-            candidate = upgrade(bench,self._board_names,comp,phase,roles,costs,copies,self._rejected)
-            if candidate:
-                i,pos,incoming,outgoing = candidate
-                self._rejected.add(candidate[2:])
-                return self._check_slot(wid,"out",i,pos=pos,incoming=incoming,outgoing=outgoing)
         if (combat and (extras.get("econ") or {}).get("action") == "level"):
             return None
         if len(slots)>=2 and ((combat and (state.hp or 100)>35) or len(slots)==9 or ((state.hp or 100)>35 and len(slots)>=6 and len(self._examined)<4 and not urgent)):
@@ -1173,6 +1208,10 @@ class AutoPlayer:
         action = econ.get("action")
         if not (state.hp_fresh and state.gold_fresh):
             return None
+        if action == "roll" and not state.shop_fresh:
+            return None
+        if action == "level" and not state.xp_fresh:
+            return None
         pending = self._pending_econ
         if pending and action == pending["action"]:
             # Avoid repeated purchases on a frozen frame. One retry per unchanged state.
@@ -1250,6 +1289,7 @@ class AutoPlayer:
         now: Optional[float] = None,
         image_path: Optional[str] = None,
     ) -> Optional[Dict[str, Any]]:
+        self.field_frame = None
         self.review_details = {}
         self.planning_frame = False
         if not self.enabled or window_id is None:
@@ -1274,6 +1314,8 @@ class AutoPlayer:
                 self._augment_used.clear()
                 self._augment_attempts.clear()
                 self._augment_start = self._augment_wait = None
+            self._deferred_items.clear()
+            self._gear_turn = None
             self._package_checks.clear()
             self._package_pending = None
             self._examined.clear()
@@ -1418,10 +1460,11 @@ class AutoPlayer:
                     _units_cache = self.detect_units(image_path)
                 return _units_cache
             # 0. Buy all marked champions from the shop in one burst.
-            in_combat = "giao tranh" in joined or self.detect_combat(image_path)
+            banner = combat_banner(full_lines)
+            in_combat = banner or self.detect_combat(image_path)
             # Monsters already show red HP in preparation. Bench HP bars vanish in combat.
             if (in_combat and self._stage_tup(state.stage)[1] == 7 and
-                    self.bench_slots(image_path) and "giao tranh" not in joined):
+                    self.bench_slots(image_path) and not banner):
                 in_combat = False
             self.planning_frame = not in_combat
             if not in_combat:
@@ -1468,6 +1511,7 @@ class AutoPlayer:
                    len(line.get("box", [])) == 4 and line["box"][1] > .80 for line in full_lines):
                 return self._dismiss_selection(window_id, now_ts)
             # Reconcile the last placement drag: bench slot emptied = unit landed on its target hex.
+            check_carry_swap = False
             if self._pending_place and not in_combat:
                 p = self._pending_place
                 occ_idx = {self._slot_idx(x) for x, _ in self.bench_slots(image_path)}
@@ -1483,7 +1527,13 @@ class AutoPlayer:
                 elif now_ts - p["t"] > 2.5:
                     if p.get("name"):
                         self._bench_names[p["idx"]] = p["name"]
+                        target_team = (extras.get("top_comps") or [{}])[0]
+                        capacity = int(state.max_board or state.level or 0)
+                        check_carry_swap = (p["name"] == target_team.get("carry") and p["idx"] in occ_idx
+                                            and capacity > 1 and len(self._board_names) >= capacity-1)
                     self._pending_place = None
+                else:
+                    return self._record("Chờ xác nhận đưa tướng lên sân", False)
 
             bench_vis = self.bench_slots(image_path)
             occupied = {self._slot_idx(x) for x, _ in bench_vis}
@@ -1494,7 +1544,7 @@ class AutoPlayer:
                     return None
                 if occupied:
                     self._refresh_board(_get_units()[1])
-            urgent = any(m.get("mark")=="buy" and m.get("affordable",True)
+            urgent = state.shop_fresh and any(m.get("mark")=="buy" and m.get("affordable",True)
                          and m.get("name") not in self._avoid and m.get("label")!="GIỮ MÁU" for m in extras.get("shop_marks",[]))
             if not in_combat:
                 econ = extras.get("econ") or {}
@@ -1506,6 +1556,7 @@ class AutoPlayer:
                     and re.fullmatch(rf"{capacity}\s*/\s*{capacity}", str(line.get("text", "")).strip())
                     for line in full_lines)
                 board_bars = [(x, y) for x, y in _get_units()[1] if y >= .31] if image_path else []
+                self._check_carry_swap = check_carry_swap
                 details.update(t=int(now_ts), slots=len(occupied), urgent=int(urgent),
                                reserve=econ.get("reserve"),
                                full_board=int(capacity > 0 and (
@@ -1519,15 +1570,54 @@ class AutoPlayer:
                 if self._craft:
                     details.update(recipe=self._craft["item"], expired=int(now_ts-self._craft["time"] > 5),
                                    role=self._craft.get("role"))
-            # Confirm and finish gear before optional roster scans or rolls.
+                if image_path and board_bars and not (self._pending_place or self._sold or self._pending_buys):
+                    from coach.field_sample import collect
+                    self.field_frame = collect(board_bars,occupied,self._board_names,self._bench_names,
+                                               None,{},self._equipped)
             comp0 = (extras.get("top_comps") or [{}])[0]
-            unknown = []
-            choice = None
-            if (not in_combat and image_path and not self._pending_place and not self._sold
+            self._expire_craft(now_ts)
+            econ = extras.get("econ") or {}
+            full_message = "hang du bi" in joined and "day" in joined
+            full = full_message or len(occupied) >= 9 or self._bench_full_stage == state.stage
+            carry = comp0.get("carry")
+            carry_waiting = (not in_combat and carry and carry not in self._board_names.values()
+                             and any(self._bench_names.get(i) == carry for i in occupied))
+            inspect_gear = (not in_combat and image_path and not self._pending_place and not self._sold
                     and not self._slot_check and not self._pending_buys and not self._package_pending
-                    and cfg.get("auto_equip", True) and self._drag_budget.get(state.stage, 0) < 12):
+                    and cfg.get("auto_equip", True) and self._drag_budget.get(state.stage, 0) < 12)
+            if inspect_gear:
                 item_slots = self.detect_item_slots(image_path)
                 self._read_inventory(image_path, item_slots)
+                if self.field_frame is not None:
+                    self.field_frame["loose"] = [self._slot_items.get(round(y,3)) for y in item_slots]
+            # Keep the economy plan and reserve. Give gear one opportunity after
+            # every three rolls, never a permanent veto when the inventory is full.
+            pressure = (state.hp_fresh and state.gold_fresh and
+                        (critical or (not in_combat and state.gold >= 60 and self._stage_tup(state.stage)[0] >= 3)))
+            rolls = self._roll_budget.get(state.stage, 0)
+            gear_turn = (not in_combat and rolls > 0 and rolls % 3 == 0
+                         and self._gear_turn != rolls and not self._pending_econ)
+            # Once the retry is exhausted, leave other actions available while
+            # _spend still blocks further clicks until the screen changes.
+            waiting_for_change = (self._pending_econ and self._pending_econ["attempts"] >= 2
+                                  and self._pending_econ["action"] == econ.get("action"))
+            if (pressure and not waiting_for_change and not carry_waiting and not self._slot_check and not self._sold
+                    and not self._pending_place and not self._pending_buys and not self._craft
+                    and not self._hover_pending and not self._orb_target and not self._package_pending):
+                rush_xp = econ.get("action") == "level" and (full or not urgent) and state.xp_fresh
+                rush_roll = (econ.get("action") == "roll" and not urgent and not full
+                             and (in_combat or self.review_details.get("full_board"))
+                             and state.shop_fresh and bool(state.shop))
+                if rush_roll and gear_turn:
+                    self._gear_turn = rolls
+                elif rush_xp or rush_roll:
+                    move = self._spend(state, econ, full_lines, window_id, now_ts, image_path,
+                                       in_combat, urgent, full, critical, roll_limit)
+                    if move:
+                        return move
+            unknown = []
+            choice = None
+            if inspect_gear and (self._craft or not (pressure and urgent)):
                 known = [
                     (y, self._slot_items[round(y, 3)]) for y in item_slots if round(y, 3) in self._slot_items
                 ]
@@ -1554,7 +1644,7 @@ class AutoPlayer:
                                 "front" if holder in comp0.get("front", []) else "other")
                         pending["role"] = role
                         self.review_details.update(recipe=pending["item"], role=role)
-                    key = f"equip:{state.stage}:{strip_accents(item_name)}:{round(ux, 3)}:{slot_y:.3f}"
+                    key = f"equip:{state.stage}:{holder}:{self._item_key(item_name)}"
                     if self._ready(key, now_ts, 1.0):
                         self.cooldowns[key] = now_ts
                         self.attempts[key] = self.attempts.get(key, 0) + 1
@@ -1573,11 +1663,8 @@ class AutoPlayer:
                             self._craft = pending
                             self._slot_items.pop(round(slot_y, 3), None)
                         return self._record(f"Thử lắp {item_name} → {holder}", ok, err)
-            if self._craft and now_ts - self._craft["time"] > 5:
-                self._craft = None
             if self._craft and not in_combat:
                 return self._record("Chờ xác nhận mảnh đầu", False)
-            full_message = "hang du bi" in joined and "day" in joined
             if full_message:
                 self._bench_full_stage = state.stage
             if in_combat:
@@ -1588,30 +1675,6 @@ class AutoPlayer:
                 package = self._check_package(window_id, full_lines, image_path, occupied, now_ts)
                 if package:
                     return package
-            # Spend before optional inspections. Preserve pending confirmations,
-            # shop upgrades and placement. Every third roll leaves time for gear.
-            econ = extras.get("econ") or {}
-            locked_team = (extras.get("top_comps") or [{}])[0]
-            need_space = (not in_combat and locked_team.get("is_locked") and len(occupied) >= 6
-                          and any(i in occupied and i not in self._sale_skips and n not in locked_team.get("units", [])
-                                  for i,n in self._bench_names.items()))
-            ready_gear = (not in_combat and (self._equip_check or len(self._slot_items) >= 4)
-                          and not self._hover_pending and not self._pending_buys)
-            if (critical and not ready_gear and not need_space and state.hp_fresh and state.gold_fresh and not self._slot_check
-                    and not self._sold and not self._pending_place and not self._pending_buys
-                    and not self._craft and not self._hover_pending and not self._orb_target):
-                full = len(occupied) >= 9 or self._bench_full_stage == state.stage
-                rush_xp = econ.get("action") == "level" and (full or not urgent)
-                rush_roll = (econ.get("action") == "roll" and not urgent and not full
-                             and state.gold >= 10 and (self._roll_budget.get(state.stage, 0) % 3 != 2
-                                  or (self.rush and state.gold >= 30))
-                             and (in_combat or (occupied and len(occupied) < 8 and
-                                  len(_get_units()[1]) >= (state.max_board or state.level))))
-                if rush_xp or rush_roll:
-                    move = self._spend(state, econ, full_lines, window_id, now_ts, image_path,
-                                       in_combat, urgent, full, critical, roll_limit)
-                    if move:
-                        return move
             # A third copy can sometimes merge directly on a full bench.
             # If the client refuses, fall back to verified sales on the next scan.
             if (not in_combat and len(occupied)==9 and urgent and not self._slot_check
@@ -1629,7 +1692,7 @@ class AutoPlayer:
                         return move
             # Fill a confirmed vacancy before optional scans or another loot attempt.
             fill_now = (not in_combat and image_path and cfg.get("board_drag", True)
-                        and capacity > 0 and not self.review_details.get("full_board",1)
+                        and capacity > 0 and not check_carry_swap and not self.review_details.get("full_board",1)
                         and any(i in self._bench_names for i in occupied)
                         and not (self._pending_buys or self._pending_place or self._craft or self._equip_check
                                  or self._slot_check or self._sold or self._hover_pending or self._package_pending)
@@ -1760,7 +1823,7 @@ class AutoPlayer:
             combat_buy = in_combat and urgent and bool(self._seen_slots) and len(self._seen_slots)+self._combat_reserved<9
             if combat_buy:
                 occupied = self._seen_slots
-            if not fill_now and (not in_combat or combat_buy) and not self._pending_buys and not self._craft and not self._pending_place and not bench_full and self._buy_budget.get(state.stage, 0) < buy_limit:
+            if state.shop_fresh and not fill_now and (not in_combat or combat_buy) and not self._pending_buys and not self._craft and not self._pending_place and not bench_full and self._buy_budget.get(state.stage, 0) < buy_limit:
                 for m in sorted(extras.get("shop_marks", []), key=lambda m: m.get("buy_order", 99)):
                     if m.get("name") in self._avoid:
                         continue
@@ -1822,7 +1885,23 @@ class AutoPlayer:
                     if all(abs(tx - x) > .035 or abs(ty - y) > .05 for x,y in self._board_names)
                     and all(abs(tx - bx) > 0.035 or abs((ty - 0.045) - by) > 0.06 for bx, by in board_units)
                 ]
-                formation = planned_hexes(comp0, targets)
+                cells_override = None
+                if cfg.get("solver_positioning"):
+                    from coach.positioning import UnitSpec, choose_intent, solve_cells, threats_from_comp
+                    unit_specs = [
+                        UnitSpec(
+                            name=u,
+                            role="front" if u in comp0.get("front", []) else "back",
+                            range=1 if u in comp0.get("front", []) else 4,
+                            is_carry=(u == comp0.get("carry")),
+                            is_main_tank=bool(comp0.get("front") and u == comp0["front"][0]),
+                        )
+                        for u in comp0.get("units", [])
+                    ]
+                    opp_threats = [(prob, threats_from_comp(None)) for _, prob in (extras.get("next_opponents") or [])]
+                    intent = choose_intent(opp_threats, comp0)
+                    cells_override = solve_cells(unit_specs, intent, opp_threats, init_cells=comp0.get("cells"))
+                formation = planned_hexes(comp0, targets, cells_override=cells_override)
                 front_row = [t for t in free_targets if t[1] <= 0.43]
                 back_row = [t for t in free_targets if t[1] >= 0.54]
                 mid_row = [t for t in free_targets if 0.43 < t[1] < 0.54]

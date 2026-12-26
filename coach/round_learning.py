@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 import time
 
-from coach import strategy_review as strategy
+from coach import strategy_review as strategy, field_sample
 
 ROOT = Path(__file__).resolve().parents[1]
 STORE = ROOT / ".runtime" / "round_learning"
@@ -28,6 +28,8 @@ Tối đa một nhận xét mỗi mã mỗi vòng. Mã focus=mất tiêu điểm
 
 
 PROMPT += strategy.GUIDE + """
+Nếu meta có inferred_gear thì observed là ô có thanh máu và tên theo dõi ổn định qua hai lần đọc, bench là ô dự bị, loose là kho, null là chưa rõ. inferred_gear chỉ suy ra từ thay đổi kho, không kết luận tướng đang đeo chắc chắn. Không coi dữ liệu thiếu là trống.
+Với mỗi vòng có inferred_gear và tướng trong cả observed và expected, thêm một bài học mã formation, confidence high nếu xác định được ô tham khảo MetaTFT. Nêu tên, ô hiện tại và ô mục tiêu (1..7 là hàng sau, 22..28 hàng trước). Đây là bài học có điều kiện, không bắt buộc đổi hoặc kết luận xếp sai. Không có tướng khớp thì bỏ qua.
 Nếu có meta, đối chiếu tướng và ô quan sát observed với sơ đồ expected, đồ gear với core.
 Nếu locked=false, đội hình chỉ là gợi ý tạm thời, đánh giá khả năng chuyển bài. Đây là dữ liệu nhận dạng chưa đầy đủ. Không suy ra thiếu tướng từ ô chưa đọc, không quy kết thao tác tay cho bot.
 Đề xuất một thay đổi cụ thể khả thi với mã other nếu cần. Không coi món ngoài core là sai chỉ vì khác thống kê.
@@ -80,13 +82,26 @@ def facts(game):
     return dict(placement=int(game["placement"]), rounds=rows)
 
 
-def ask(payload):
+def ask(payload, *, timeout=240):
+    prompt = PROMPT
+    if "placement" in payload:
+        # Individual rounds already have a separate detailed reviewer. Bound the
+        # match summary while retaining full evidence locally for validation.
+        rows = []
+        for row in payload["rounds"]:
+            short = {k:v for k,v in row.items() if k not in ("details","plans")}
+            short["plans"] = row["plans"][-4:]
+            rows.append(short)
+        payload = dict(payload, rounds=rows)
+        prompt += ("Đây là tổng kết trận. Từng vòng đã có tiến trình riêng. "
+                   "Chỉ nêu tối đa 4 lỗi quan trọng nhất, mỗi lý do dưới 35 từ. "
+                   "plans chỉ gồm tối đa 4 quan sát cuối của mỗi vòng.\n")
     cli = Path.home()/".local/bin/claude-ds"
     with tempfile.TemporaryDirectory() as work:
         proc = subprocess.run([str(cli), "-p", "--bare", "--tools", "", "--strict-mcp-config",
                                "--no-session-persistence", "--permission-mode", "dontAsk"],
-                              input=PROMPT+json.dumps(payload, separators=(",",":")), text=True, capture_output=True,
-                              cwd=work, timeout=240, check=True)
+                              input=prompt+json.dumps(payload, separators=(",",":")), text=True, capture_output=True,
+                              cwd=work, timeout=timeout, check=True)
     raw = re.sub(r"^\s*```(?:json)?\s*|\s*```\s*$", "", proc.stdout.strip())
     items = json.loads(raw)["findings"]
     if not isinstance(items, list) or len(items)>250:
@@ -95,6 +110,8 @@ def ask(payload):
 
 
 def supported(row, code):
+    if code=="formation":
+        return bool(field_sample.lesson(row["stage"],row.get("meta",{})))
     if code in strategy.RULES:
         return code in strategy.signals(row)
     if row.get("details") and code in ("bench", "late"):
@@ -127,7 +144,7 @@ def validate(payload, findings):
         confidence = item.get("confidence")
         reason = item.get("reason")
         if not (isinstance(stage,str) and stage in rows and isinstance(code,str)
-                and code in (*LESSONS,*strategy.RULES,"other") and confidence in ("high","medium","low")
+                and code in (*LESSONS,*strategy.RULES,"formation","other") and confidence in ("high","medium","low")
                 and isinstance(reason,str) and reason.strip()):
             continue
         if (stage,code) in seen:
@@ -149,8 +166,43 @@ def metrics(games):
             "late_games":sum(any(f["verified"] and f["code"]=="late" for f in g["findings"]) for g in games)}
 
 
+def performance(root=STORE):
+    paths = sorted((root/"attempts").glob("*.json"),key=lambda p:int(p.stem))
+    games = [json.loads(p.read_text()) for p in paths]
+    window = games[-100:]
+    auto = [g for g in window if g.get("placement") and not g["assisted"]]
+    top = sum(g["placement"]<=4 for g in auto)
+    eliminated = [g for g in auto if g["placement"]>1 and isinstance(g.get("gold"),int)]
+    state = dict(attempts=len(games), window=len(window), autonomous=len(auto), top4=top,
+                 stranded=sum(g["gold"]>=30 for g in eliminated), gold_observed=len(eliminated),
+                 rate_targets_met=len(window)==100 and len(auto)>=95 and top>=55)
+    completed = [g for g in games if g.get("placement")]
+    end = len(completed)//50*50
+    if end:
+        sample = completed[:end]
+        current = sample[-1]["version"]
+        previous = next((g["version"] for g in reversed(sample) if g["version"]!=current),None)
+        comparison = dict(at_game=end)
+        for key, version in (("current",current),("previous",previous)):
+            subset = [g["placement"] for g in sample if g["version"]==version and not g["assisted"]][-50:]
+            if version and subset:
+                comparison[key] = dict(version=version,games=len(subset),
+                    avg=round(sum(subset)/len(subset),3),top4_rate=sum(x<=4 for x in subset)/len(subset))
+        state["versions"] = comparison
+    return state
+
+
 def rebuild(root):
-    games = [json.loads(p.read_text()) for p in sorted((root/"reviews").glob("*.json"),key=lambda p:int(p.stem))]
+    games = []
+    live_paths = collections.defaultdict(list)
+    for path in (root/"live").glob("*.json"):
+        live_paths[path.stem.split("-")[0]].append(path)
+    for path in sorted((root/"reviews").glob("*.json"),key=lambda p:int(p.stem)):
+        game = json.loads(path.read_text())
+        for live in sorted(live_paths[path.stem]):
+            data = json.loads(live.read_text())
+            game["findings"].extend(validate(data["payload"],data["findings"]))
+        games.append(game)
     if not games:
         return
     samples = set()
@@ -160,7 +212,7 @@ def rebuild(root):
             if f["verified"] and f["code"] in strategy.RULES:
                 key = (f["stage"], f["code"], json.dumps(f["evidence"], sort_keys=True))
                 scenarios[key] = [f["stage"], f["code"], f["evidence"]]
-            elif f["verified"]:
+            elif f["verified"] and f["code"] in LESSONS:
                 samples.add((f["stage"], f["code"]))
     atomic(root/"lessons.json", sorted(samples))
     atomic(root/"strategy.json", list(scenarios.values()))
@@ -170,10 +222,12 @@ def rebuild(root):
         end = n//10*10
         block = games[end-10:end]
         counts = collections.Counter(c for g in block for c in {f["code"] for f in g["findings"] if f["verified"]})
-        state.update(last10=metrics(block), issues=dict(counts), rush=counts["late"]>=3)
+        state.update(last10=metrics(block), issues=dict(counts), rush=sum(any(f["verified"] and f["code"] in
+                        ("late","spend","roll") for f in g["findings"]) for g in block)>=3)
     if n>=50:
         end = n//50*50
         state.update(previous25=metrics(games[end-50:end-25]), recent25=metrics(games[end-25:end]))
+    state["live_count"] = sum(map(len,live_paths.values()))
     atomic(root/"status.json",state)
 
 
@@ -187,6 +241,9 @@ def status(root=STORE):
 
 
 def team_evidence(r):
+    frame=r.get("confirmed_field") or r.get("field")
+    if frame:
+        return field_sample.evidence(frame)
     from coach.formation import board_map, layouts
     from coach.autoplay import DEFAULT_BOARD_TARGETS
     from coach.config import load_json, DATA_DIR
@@ -228,23 +285,30 @@ def live_tick(root=STORE, reviewer=ask):
         games = json.loads(source.read_text()) if source.exists() else []
         if not games:
             return
-        game = games[-1]
-        start = int(game["start"])
-        if start < max(int((root/"since").read_text()), int(os.getenv("TFT_LIVE_SINCE","0"))):
-            return
-        closed = game["rounds"] if game.get("placement") else game["rounds"][:-1]
         jobs = {}
-        for r in closed:
-            if not re.fullmatch(r"[1-8]-[1-7]",r["stage"]):
+        for game in reversed(games):
+            start = int(game["start"])
+            if start < max(int((root/"since").read_text()), int(os.getenv("TFT_LIVE_SINCE","0"))):
                 continue
-            dest = root/"live"/f'{start}-{r["stage"]}.json'
-            if dest.exists():
-                continue
-            failure = root/"live_errors"/dest.name
-            if failure.exists() and time.time()<json.loads(failure.read_text())["retry"]:
-                continue
-            jobs[r["stage"]] = (r,dest,failure)
-            if len(jobs) == 4:
+            closed = game["rounds"] if game.get("placement") else game["rounds"][:-1]
+            jobs = {}
+            for r in closed:
+                if not re.fullmatch(r"[1-8]-[1-7]",r["stage"]):
+                    continue
+                dest = root/"live"/f'{start}-{r["stage"]}.json'
+                if dest.exists():
+                    continue
+                failure = root/"live_errors"/dest.name
+                retrying = failure.exists()
+                if retrying:
+                    if time.time()<json.loads(failure.read_text())["retry"]:
+                        continue
+                    if jobs:
+                        break
+                jobs[r["stage"]] = (r,dest,failure)
+                if retrying or len(jobs) == 4:
+                    break
+            if jobs:
                 break
         if not jobs:
             return
@@ -272,7 +336,9 @@ def live_examples(root):
         for f in validate(data["payload"],data["findings"]):
             if not f["verified"]:
                 continue
-            if f["code"] in strategy.RULES:
+            if f["code"]=="formation":
+                yield field_sample.lesson(f["stage"],data["payload"]["rounds"][0]["meta"])
+            elif f["code"] in strategy.RULES:
                 yield strategy.example(f["stage"],f["code"],f["evidence"])
             else:
                 situation, correction = LESSONS[f["code"]]
@@ -280,7 +346,16 @@ def live_examples(root):
 
 
 def examples(root=STORE):
-    yield from live_examples(root)
+    from coach.formation_teacher import examples as formation_examples
+    from itertools import chain
+    seen = set()
+    for question, answer in chain(live_examples(root), formation_examples(root)):
+        if ". Đang thấy " in question:
+            key = question.partition(". ")[2]
+            if key in seen:
+                continue
+            seen.add(key)
+        yield question, answer
     scenarios = root/"strategy.json"
     if scenarios.exists():
         for stage, code, evidence in json.loads(scenarios.read_text()):
@@ -330,7 +405,9 @@ def tick(root=STORE, reviewer=ask):
             atomic(dest,dict(placement=data["placement"],findings=findings))
             failure.unlink(missing_ok=True)
             print("Reviewed",job.stem,len(findings),flush=True)
-        if len(list((root/"reviews").glob("*.json"))) != status(root)["reviewed"]:
+        current = status(root)
+        if (len(list((root/"reviews").glob("*.json"))) != current["reviewed"]
+                or len(list((root/"live").glob("*.json"))) != current.get("live_count",0)):
             rebuild(root)
 
 

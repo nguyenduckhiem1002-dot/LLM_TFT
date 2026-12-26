@@ -21,11 +21,12 @@ def board_map(targets):
             for j,xy in enumerate(sorted(order[i:i+7], key=lambda p:p[0]))}
 
 
-def planned_hexes(comp, targets):
+def planned_hexes(comp, targets, cells_override=None):
     if not comp.get("is_locked"):
         return {}
     coords = board_map(targets)
-    return {unit:coords[cell] for unit,cell in comp.get("cells", {}).items()
+    cells = cells_override if cells_override is not None else comp.get("cells", {})
+    return {unit: coords[cell] for unit, cell in cells.items()
             if unit in comp.get("units", []) and cell in coords}
 
 

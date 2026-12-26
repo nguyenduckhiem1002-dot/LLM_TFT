@@ -1,22 +1,26 @@
-"""Crawl MetaTFT comp stats for the current TFT set and emit training JSONL samples."""
+"""Crawl MetaTFT comp stats for the current TFT set and emit training JSONL & live meta JSON."""
 
 import argparse
 import json
 import random
 import re
 import sys
+import time
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 import requests
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+from coach.data_store import atomic_write_json
+from coach.schemas import validate_meta_comps, validate_meta_stats
 from coach.vi_en_map import mapper
 
 BASE = "https://api-hc.metatft.com/tft-comps-api"
 HEADERS = {"User-Agent": "Mozilla/5.0", "Origin": "https://www.metatft.com", "Referer": "https://www.metatft.com/"}
+DEFAULT_RANK = "MASTER,GRANDMASTER,CHALLENGER"
 
 SYSTEM_DECISION = (
     "Bạn là huấn luyện viên TFT Set 19 cấp Thách Đấu, điều khiển tool tự chơi. "
@@ -27,8 +31,8 @@ SYSTEM_KNOWLEDGE = "Bạn là chuyên gia TFT Set 19. Trả lời ngắn gọn, 
 TIER_RANK = {"S": 0, "A": 1, "B": 2, "C": 3}
 
 
-def _get(path: str) -> Dict[str, Any]:
-    r = requests.get(f"{BASE}/{path}", headers=HEADERS, timeout=30)
+def _get(path: str, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    r = requests.get(f"{BASE}/{path}", headers=HEADERS, params=params, timeout=30)
     r.raise_for_status()
     return r.json()
 
@@ -58,30 +62,49 @@ TANK_ITEMS = {
 }
 
 
-def crawl(out_path: Path, max_comps: int = 40) -> int:
-    cluster = int(_get("latest_cluster_id")["cluster_id"])
+def _comp_rows(cluster: int, options: Dict[str, Any]) -> List[Dict[str, Any]]:
     cid = str(cluster)
-    options = _get("comp_options")["results"]["options"]
-    builds = _get("comp_builds")["results"]
-    augs = _get("comp_augment_tiers")["results"]
-
-    comp_rows: List[Dict[str, Any]] = []
-    for key, levels in options.items():
-        if not key.startswith(cid):
+    rows: List[Dict[str, Any]] = []
+    for key, levels in (options or {}).items():
+        if not str(key).startswith(cid):
             continue
         seen = set()
-        for lvl, rows in levels.items():
-            if not isinstance(rows, list):
+        for lvl, level_rows in (levels or {}).items():
+            if not isinstance(level_rows, list):
                 continue
-            for row in rows:
+            for row in level_rows:
                 sig = (row.get("units_list"), row.get("traits_list"))
                 if sig in seen:
                     continue
                 seen.add(sig)
-                row["_level"] = int(lvl) if str(lvl).isdigit() else 8
-                comp_rows.append(row)
-    comp_rows.sort(key=lambda r: r.get("count", 0), reverse=True)
-    comp_rows = comp_rows[:max_comps]
+                copy_row = dict(row)
+                copy_row["_level"] = int(lvl) if str(lvl).isdigit() else 8
+                rows.append(copy_row)
+    rows.sort(key=lambda r: r.get("count", 0), reverse=True)
+    return rows
+
+
+def _extract_top4_win(row: Dict[str, Any]) -> tuple[Optional[float], Optional[float]]:
+    places = row.get("places")
+    if isinstance(places, list) and len(places) >= 8 and all(isinstance(x, (int, float)) for x in places[:8]):
+        total = float(sum(places[:8]))
+        if total > 0:
+            return round(sum(places[:4]) / total, 4), round(places[0] / total, 4)
+    top4 = row.get("top4")
+    win = row.get("win")
+    return (
+        round(float(top4), 4) if isinstance(top4, (int, float)) else None,
+        round(float(win), 4) if isinstance(win, (int, float)) else None,
+    )
+
+
+def crawl(out_path: Path, max_comps: int = 40, rank: str = DEFAULT_RANK) -> int:
+    cluster = int(_get("latest_cluster_id")["cluster_id"])
+    options = _get("comp_options", params={"rank": rank})["results"]["options"]
+    builds = _get("comp_builds", params={"rank": rank})["results"]
+    augs = _get("comp_augment_tiers", params={"rank": rank})["results"]
+
+    comp_rows = _comp_rows(cluster, options)[:max_comps]
 
     rng = random.Random(0)
     records: List[Dict[str, Any]] = []
@@ -100,7 +123,6 @@ def crawl(out_path: Path, max_comps: int = 40) -> int:
                 best_by_unit[u] = items[:3]
         build_txt = "; ".join(f"{u}: {', '.join(its)}" for u, its in list(best_by_unit.items())[:4])
 
-        # 1) Knowledge sample about the comp build.
         user_k = (
             f"Đội hình meta Set 19 gồm các tướng {', '.join(units)} chơi ở cấp {lvl} "
             f"thì nên build đồ chuẩn cho những ai?"
@@ -117,7 +139,6 @@ def crawl(out_path: Path, max_comps: int = 40) -> int:
             ]
         })
 
-        # 2) Augment-pick samples from MetaTFT tier list.
         aug_list = (augs.get(cluster_key) or {}).get("augments") or []
         ranked = [a for a in aug_list if a.get("tier") in TIER_RANK]
         if len(ranked) >= 3:
@@ -127,7 +148,7 @@ def crawl(out_path: Path, max_comps: int = 40) -> int:
             cards = [top, others[0], others[1]]
             rng.shuffle(cards)
             pick = cards.index(top) + 1
-            lines = [f"Vòng 3-2.", f"Đội hình đang theo: {', '.join(units[:5])}.", "Lõi được chọn:"]
+            lines = ["Vòng 3-2.", f"Đội hình đang theo: {', '.join(units[:5])}.", "Lõi được chọn:"]
             for idx, card in enumerate(cards, start=1):
                 lines.append(f"{idx}) {_clean(card['id'])} [MetaTFT: hạng {card['tier']}]")
             lines.append('Chọn 1 lõi. Nghĩ ngắn rồi trả JSON: {"pick": 1|2|3}')
@@ -145,7 +166,6 @@ def crawl(out_path: Path, max_comps: int = 40) -> int:
                 ]
             })
 
-        # 3) Item-holder samples from best builds.
         for u, its in list(best_by_unit.items())[:3]:
             item = its[0]
             sample_units = units[:6]
@@ -171,37 +191,22 @@ def crawl(out_path: Path, max_comps: int = 40) -> int:
             })
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    with out_path.open("w", encoding="utf-8") as f:
+    tmp = out_path.with_name(out_path.name + ".tmp")
+    with tmp.open("w", encoding="utf-8") as f:
         for rec in records:
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    tmp.replace(out_path)
     print(f"Crawled MetaTFT cluster {cluster}: {len(comp_rows)} comps -> {len(records)} samples -> {out_path}")
     return len(records)
 
 
-def crawl_meta_comps(out_path: Path, max_comps: int = 40) -> int:
-    """Emit MetaTFT comps in data/meta_comps.json schema for the live scorer."""
-    cluster = int(_get("latest_cluster_id")["cluster_id"])
-    cid = str(cluster)
-    options = _get("comp_options")["results"]["options"]
-    builds = _get("comp_builds")["results"]
-
-    rows: List[Dict[str, Any]] = []
-    for key, levels in options.items():
-        if not key.startswith(cid):
-            continue
-        seen = set()
-        for lvl, level_rows in levels.items():
-            if not isinstance(level_rows, list):
-                continue
-            for row in level_rows:
-                sig = row.get("units_list")
-                if sig in seen:
-                    continue
-                seen.add(sig)
-                row["_level"] = int(lvl) if str(lvl).isdigit() else 8
-                rows.append(row)
-    rows.sort(key=lambda r: r.get("count", 0), reverse=True)
-
+def _build_comp_entries(
+    rows: List[Dict[str, Any]],
+    builds: Dict[str, Any],
+    augs: Optional[Dict[str, Any]] = None,
+    max_comps: int = 40,
+    patch: str = "19.2b",
+) -> List[Dict[str, Any]]:
     comps: List[Dict[str, Any]] = []
     used_names = set()
     for row in rows:
@@ -211,9 +216,7 @@ def crawl_meta_comps(out_path: Path, max_comps: int = 40) -> int:
         units = list(dict.fromkeys(_canon_unit(u) for u in str(row.get("units_list", "")).split("&") if u))
         if len(units) < 4:
             continue
-        traits = [
-            _clean(t) for t in str(row.get("traits_list", "")).split("&") if t
-        ]
+        traits = [_clean(t) for t in str(row.get("traits_list", "")).split("&") if t]
         traits = [t for t in dict.fromkeys(traits) if t]
         lvl = int(row.get("_level", 8))
         b_list = (builds.get(cluster_key) or {}).get("builds") or []
@@ -244,8 +247,19 @@ def crawl_meta_comps(out_path: Path, max_comps: int = 40) -> int:
         if name in used_names:
             continue
         used_names.add(name)
+
+        top4, win = _extract_top4_win(row)
+        aug_entries = []
+        for a in (augs or {}).get(cluster_key, {}).get("augments") or []:
+            if a.get("id"):
+                aug_entries.append({
+                    "name": _clean(str(a["id"])),
+                    "tier": a.get("tier"),
+                    "avp_delta": round(float(a["avp_delta"]), 4) if isinstance(a.get("avp_delta"), (int, float)) else None,
+                })
+
         comps.append({
-            "patch": "19.2b",
+            "patch": patch,
             "name": name,
             "tier": tier,
             "playstyle": playstyle,
@@ -256,11 +270,63 @@ def crawl_meta_comps(out_path: Path, max_comps: int = 40) -> int:
             "front": front,
             "traits": traits,
             "core_items": core_items,
+            "_stat": {
+                "avp": round(avg, 4),
+                "count": int(row.get("count") or 0),
+                "top4": top4,
+                "win": win,
+                "level": lvl,
+                "bis": core_items,
+                "augments": aug_entries,
+            },
         })
+    return comps
 
-    out_path.write_text(json.dumps(comps, ensure_ascii=False, indent=1), encoding="utf-8")
+
+def crawl_meta_comps(out_path: Path, max_comps: int = 40, rank: str = DEFAULT_RANK) -> int:
+    """Emit MetaTFT comps in data/meta_comps.json schema for the live scorer."""
+    cluster = int(_get("latest_cluster_id")["cluster_id"])
+    options = _get("comp_options", params={"rank": rank})["results"]["options"]
+    builds = _get("comp_builds", params={"rank": rank})["results"]
+    rows = _comp_rows(cluster, options)
+    entries = _build_comp_entries(rows, builds, max_comps=max_comps)
+    comps = [{k: v for k, v in e.items() if k != "_stat"} for e in entries]
+    atomic_write_json(out_path, comps, validate=validate_meta_comps, indent=1)
     print(f"Wrote {len(comps)} MetaTFT comps -> {out_path}")
     return len(comps)
+
+
+def crawl_meta_stats(
+    out_path: Optional[Path] = None,
+    max_comps: int = 40,
+    rank: str = DEFAULT_RANK,
+    set_name: str = "TFTSet19",
+) -> Dict[str, Any]:
+    """Crawl MetaTFT comp metrics (AVP, pick_rate, top4/win if available, BiS, augments)."""
+    cluster = int(_get("latest_cluster_id")["cluster_id"])
+    options = _get("comp_options", params={"rank": rank})["results"]["options"]
+    builds = _get("comp_builds", params={"rank": rank})["results"]
+    augs = _get("comp_augment_tiers", params={"rank": rank})["results"]
+    rows = _comp_rows(cluster, options)
+    entries = _build_comp_entries(rows, builds, augs=augs, max_comps=max_comps)
+
+    total_count = sum(e["_stat"]["count"] for e in entries) or 1
+    comps_stats: Dict[str, Any] = {}
+    for e in entries:
+        st = dict(e["_stat"])
+        st["pick_rate"] = round(st["count"] / total_count, 6)
+        comps_stats[e["name"]] = st
+
+    payload = {
+        "set": set_name,
+        "cluster": str(cluster),
+        "fetched": time.time(),
+        "rank_filter": rank,
+        "comps": comps_stats,
+    }
+    if out_path is not None:
+        atomic_write_json(out_path, payload, validate=validate_meta_stats, indent=1)
+    return payload
 
 
 def main() -> None:
@@ -276,11 +342,29 @@ def main() -> None:
         default=ROOT / "data" / "meta_comps_metatft.json",
         help="Also export comps for the live meta scorer.",
     )
+    parser.add_argument(
+        "--stats-out",
+        type=Path,
+        default=None,
+        help="Optional path to export meta_stats.json.",
+    )
+    parser.add_argument("--staging", type=Path, default=None, help="Write outputs into a staging directory only.")
+    parser.add_argument("--rank", type=str, default=DEFAULT_RANK)
     parser.add_argument("--max-comps", type=int, default=40)
     args = parser.parse_args()
-    crawl(args.out, max_comps=args.max_comps)
+
+    if args.staging is not None:
+        args.staging.mkdir(parents=True, exist_ok=True)
+        crawl(args.staging / "metatft.jsonl", max_comps=args.max_comps, rank=args.rank)
+        crawl_meta_comps(args.staging / "meta_comps_metatft.json", max_comps=args.max_comps, rank=args.rank)
+        crawl_meta_stats(args.staging / "meta_stats.json", max_comps=args.max_comps, rank=args.rank)
+        return
+
+    crawl(args.out, max_comps=args.max_comps, rank=args.rank)
     if args.meta_out:
-        crawl_meta_comps(args.meta_out, max_comps=args.max_comps)
+        crawl_meta_comps(args.meta_out, max_comps=args.max_comps, rank=args.rank)
+    if args.stats_out:
+        crawl_meta_stats(args.stats_out, max_comps=args.max_comps, rank=args.rank)
 
 
 if __name__ == "__main__":

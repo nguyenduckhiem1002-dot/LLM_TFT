@@ -30,6 +30,8 @@ class Resources:
         self.buffs = {trait_key(t) for card in augments for t in buffed_traits(card)}
         self.emblems = {trait_key(t) for i in self.loose if (t := emblem_name(i))}
         self.holders = [(h, trait_key(t)) for h,gear in self.worn.items() for i in gear if (t := emblem_name(i))]
+        self.last_augment_points = 0
+        self.last_item_points = 0.0
 
     def fit(self, comp, active, field=()):
         units = comp.get("units", [])
@@ -97,4 +99,6 @@ class Resources:
                 capacity[holder] -= 1
                 gear_score += weight / (4 if field and strip_accents(holder) not in field else 2)
                 reasons.append(f"Ghép {label} → {holder}")
+        self.last_augment_points = points
+        self.last_item_points = float(min(gear_score, 14))
         return points + min(gear_score, 14), reasons

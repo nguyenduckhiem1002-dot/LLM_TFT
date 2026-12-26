@@ -2,10 +2,12 @@
 
 import difflib
 import re
+import time
 import unicodedata
-from typing import Dict, Optional
+from pathlib import Path
+from typing import Dict, Optional, Tuple
 
-from coach.config import MAPPING_PATH, META_COMPS_PATH, load_json
+from coach.config import DATA_DIR, MAPPING_PATH, META_COMPS_PATH, load_json
 
 
 EXTRA_CHAMPIONS = [
@@ -58,9 +60,33 @@ class ViEnMapper:
         self._norm_tables: Dict[str, Dict[str, str]] = {}
         self._champions: Dict[str, str] = {}
         self._champions_compact: Dict[str, str] = {}
+        self._last_reload_check: float = 0.0
+        self._sigs: Dict[Path, Optional[Tuple[int, int]]] = {}
         self.reload()
 
+    @staticmethod
+    def _file_sig(path: Path) -> Optional[Tuple[int, int]]:
+        try:
+            st = path.stat()
+            return (st.st_mtime_ns, st.st_size)
+        except OSError:
+            return None
+
+    def maybe_reload(self, min_interval: float = 2.0) -> bool:
+        now = time.monotonic()
+        if now - self._last_reload_check < min_interval:
+            return False
+        self._last_reload_check = now
+        paths = (MAPPING_PATH, META_COMPS_PATH, DATA_DIR / "game_data.json")
+        new_sigs = {p: self._file_sig(p) for p in paths}
+        if new_sigs != self._sigs:
+            self.reload()
+            return True
+        return False
+
     def reload(self) -> None:
+        gd_path = DATA_DIR / "game_data.json"
+        self._sigs = {p: self._file_sig(p) for p in (MAPPING_PATH, META_COMPS_PATH, gd_path)}
         self._raw = load_json(MAPPING_PATH, {}) or {}
         self._norm_tables = {}
         for category, mapping in self._raw.items():
@@ -82,6 +108,13 @@ class ViEnMapper:
                 norm = strip_accents(name)
                 champ_table[norm] = name
                 compact_table[_compact_key(norm)] = name
+        gd = load_json(gd_path, {}) or {}
+        if isinstance(gd, dict) and isinstance(gd.get("champions"), dict):
+            for name in gd["champions"]:
+                if isinstance(name, str) and name.strip():
+                    norm = strip_accents(name)
+                    champ_table[norm] = name
+                    compact_table[_compact_key(norm)] = name
         self._champions = champ_table
         self._champions_compact = compact_table
 

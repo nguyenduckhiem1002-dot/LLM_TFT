@@ -5,6 +5,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
 USE_MLX=0
+unset TFT_LAZY_MLX
 WATCH_TRAINING=0
 NO_HUD=0
 NO_OVERLAY=0
@@ -62,22 +63,29 @@ if [[ "$USE_MLX" -eq 1 ]]; then
   adapter="${TFT_ADAPTER:-$(.venv/bin/python -c 'import json;print(json.load(open(".runtime/training/latest.json"))["adapter"])')}"
   [[ -s "$adapter/adapters.safetensors" ]] || { echo "Missing MLX adapter"; exit 1; }
   export TFT_SERVING_ADAPTER="$adapter"
-  echo "1/3 Starting MLX with $adapter"
-  HF_HUB_OFFLINE=1 .venv/bin/mlx_lm.server --model Qwen/Qwen3-0.6B --adapter-path "$adapter" \
-    --host 127.0.0.1 --port "$LLAMA_PORT" > .runtime/mlx-server.log 2>&1 &
+  if [[ "$NO_HUD" == 1 && "${TFT_SINGLE_GAME:-0}" == 1 && "${TFT_KEEP_MLX:-0}" != 1 ]]; then
+    export TFT_LAZY_MLX=1
+    echo "1/3 MLX on demand with $adapter"
+  else
+    echo "1/3 Starting MLX with $adapter"
+    HF_HUB_OFFLINE=1 .venv/bin/mlx_lm.server --model Qwen/Qwen3-0.6B --adapter-path "$adapter" \
+      --host 127.0.0.1 --port "$LLAMA_PORT" > .runtime/mlx-server.log 2>&1 &
+  fi
 else
   echo "1/3 Starting llama-server on port $LLAMA_PORT..."
   llama-server -m "$GGUF_PATH" -c 2048 -ngl 99 --jinja --port "$LLAMA_PORT" \
     > "$ROOT_DIR/.runtime/llama-server.log" 2>&1 &
 fi
-LLAMA_PID=$!
+if [[ "${TFT_LAZY_MLX:-0}" != 1 ]]; then
+  LLAMA_PID=$!
 
-for _ in $(seq 1 40); do
-  if curl -sf "http://127.0.0.1:${LLAMA_PORT}/health" >/dev/null 2>&1; then
-    break
-  fi
-  sleep 0.5
-done
+  for _ in $(seq 1 40); do
+    if curl -sf "http://127.0.0.1:${LLAMA_PORT}/health" >/dev/null 2>&1; then
+      break
+    fi
+    sleep 0.5
+  done
+fi
 
 if [[ "${TFT_REVIEW:-1}" == 1 ]]; then
   .venv/bin/python -u -m coach.round_learning >> .runtime/round-learning.log 2>&1 &
@@ -93,7 +101,7 @@ fi
 
 echo "2/3 Starting TFT Coach backend on http://127.0.0.1:${COACH_PORT}..."
 "$ROOT_DIR/.venv/bin/uvicorn" coach.server:app --host 127.0.0.1 --port "$COACH_PORT" \
-  > "$ROOT_DIR/.runtime/coach-server.log" 2>&1 &
+  >> "$ROOT_DIR/.runtime/coach-server.log" 2>&1 &
 COACH_PID=$!
 
 for _ in $(seq 1 30); do
