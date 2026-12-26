@@ -6,10 +6,13 @@ from coach.parser import GameState
 from finetune.prepare_data import build_sample_records
 
 
-def decision(prompt, reason, answer):
+def decision(prompt, reason, answer, group_id=None):
     content = f"<think>\n{reason}\n</think>\n\n" + json.dumps(answer, ensure_ascii=False)
-    return {"messages": [{"role": role, "content": value} for role, value in
+    row = {"messages": [{"role": role, "content": value} for role, value in
                          zip(("system", "user", "assistant"), (SYSTEM_DECISION, prompt, content))]}
+    if group_id:
+        row["group_id"] = group_id
+    return row
 
 
 def exercises(bis, teams):
@@ -53,7 +56,7 @@ def exercises(bis, teams):
                                          (9+i,32+i,0,"roll","Máu thấp, còn xa mốc lên cấp, roll để ổn định."),
                                          (60+i,54+i,56,"level","Mua 4 XP lên cấp vẫn giữ 50 vàng.")]:
             prompt=f"Vòng 4-1. Level 7 (XP {xp}/60), vàng {gold}, máu {hp}.\n{suffix}"
-            yield decision(prompt,reason,dict(action=action))
+            yield decision(prompt,reason,dict(action=action), group_id=f"synthetic-stage4-action-{action}")
 
 
 def corrections(root):

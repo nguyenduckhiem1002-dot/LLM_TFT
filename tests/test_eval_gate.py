@@ -44,6 +44,12 @@ class EvalGateTests(unittest.TestCase):
             self.assertFalse(ok, f"Expected failure for {bad}")
             self.assertTrue(reasons)
 
+    def test_gate_rejects_hard_case_regression_or_missing_report(self):
+        old = _base_report(hard_cases={"json_valid_rate": 1.0, "items_f1": 0.8})
+        for new in (_base_report(),
+                    _base_report(hard_cases={"json_valid_rate": 1.0, "items_f1": 0.6})):
+            self.assertFalse(gate(old, new)[0])
+
     def test_compute_aggregate_metrics(self):
         checks = [
             {"task": "action", "gold_action": "save", "pred_action": "save", "metrics": {"valid_schema": 1}},

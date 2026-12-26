@@ -195,15 +195,16 @@ def sanitize_round_plan(
     notes: List[str] = []
     clean = dict(plan)
 
+    from coach.decision_engine import legal_econ_actions
     action = str(clean.get("action", "save")).strip().lower()
-    if action not in {"save", "level", "roll"}:
+    if action not in legal_econ_actions(state):
+        if action == "level" and state.gold < 4:
+            notes.append("Không đủ 4 vàng để lên cấp — chuyển sang giữ vàng (save).")
+        elif action == "roll" and state.gold < 2:
+            notes.append("Không đủ 2 vàng để roll — chuyển sang giữ vàng (save).")
+        else:
+            notes.append("Trạng thái chưa xác nhận hoặc hành động không hợp lệ — giữ vàng.")
         action = "save"
-    if action == "level" and state.gold < 4:
-        action = "save"
-        notes.append("Không đủ 4 vàng để lên cấp — chuyển sang giữ vàng (save).")
-    elif action == "roll" and state.gold < 2:
-        action = "save"
-        notes.append("Không đủ 2 vàng để roll — chuyển sang giữ vàng (save).")
     if state.hp <= 25 and state.gold >= 16 and action == "save":
         notes.append("Máu thấp (≤25) nhưng vẫn còn vàng — cân nhắc roll giữ máu.")
     clean["action"] = action

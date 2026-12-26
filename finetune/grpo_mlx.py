@@ -166,7 +166,12 @@ def main() -> None:
     p.add_argument("--learning-rate", type=float, default=5e-6)
     p.add_argument("--beta", type=float, default=0.04)
     p.add_argument("--rank", type=int, default=None)
+    p.add_argument("--experimental-uncalibrated", action="store_true",
+                   help="Explicitly allow training against the unvalidated toy simulator")
     args = p.parse_args()
+    if not args.experimental_uncalibrated:
+        p.error("GRPO simulator is uncalibrated against real TFT games; "
+                "use --experimental-uncalibrated for isolated research only")
     train_grpo(args)
 
 

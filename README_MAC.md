@@ -152,7 +152,16 @@ Thêm `--holder-replay` để thay 16 câu kiến thức bằng 16 câu chọn n
 - **Huấn luyện nâng cao (`TFT_WEIGHTED_LOSS`, DPO, GRPO):**
   - Sinh dữ liệu ghép đồ sớm & bộ kiểm tra khó: `.venv/bin/python -m finetune.early_slam_data`.
   - Bật token-weighted SFT loss (tăng trọng số cho `action`, `carry`, `items`, `pick`, `holder`): `TFT_WEIGHTED_LOSS=1 .venv/bin/python -m finetune.continuous --iters 40`.
-  - Sinh cặp DPO & huấn luyện DPO trên MLX: `.venv/bin/python -m finetune.dpo_pairs --use-sim` rồi `.venv/bin/python -m finetune.continuous --mode dpo --iters 40` (hoặc `--mode both`).
+  - Sinh cặp DPO & huấn luyện DPO trên MLX: `.venv/bin/python -m finetune.dpo_pairs` (chỉ dùng cặp quyết định đã được duyệt; cần tối thiểu 64 cặp để train) rồi `.venv/bin/python -m finetune.continuous --mode dpo --iters 40` (hoặc `--mode both`).
+  - GRPO hiện chỉ thử nghiệm: simulator chưa được hiệu chuẩn bằng replay trận thật; lệnh train cần `--experimental-uncalibrated`, không phát hành adapter từ nhánh này.
   - Mọi adapter mới đều qua cổng kiểm duyệt `finetune/eval_gate.py` (`json_valid_rate >= 0.995`, không tụt `economy_bacc`, `items_f1`, `carry_match`, và `ms_per_decision <= 1.10x`). Để xuất GGUF mới cho `llama-server`, chạy `./finetune/fuse_and_export.sh` thủ công sau khi kiểm duyệt.
-- **Positioning Solver (`solver_positioning`):** Đặt `"solver_positioning": true` trong `data/autoplay.json` để bật tối ưu vị trí Simulated Annealing (`coach/positioning.py`, `<30ms`) theo `next_opponents` của `coach/matchmaking.py`.
+- **Positioning Solver (`solver_positioning`):** Đặt `"solver_positioning": true` trong `data/autoplay.json` để bật tối ưu vị trí Simulated Annealing (`coach/positioning.py`, `<30ms`) theo threat đối thủ **khi có dữ liệu gắn với đối thủ thực**; hiện chưa có ánh xạ đó, nên chỉ tối ưu vai trò tĩnh, không tự nhận là counter đội hình.
 - **Benchmark độ trễ thời gian thực:** Chạy `.venv/bin/python scripts/bench_realtime.py`.
+
+### Đo baseline trước khi train
+
+Sau khi có các trận tự chơi đã kết thúc, chạy `.venv/bin/python -m finetune.baseline --rounds .runtime/rounds.json` để xem số trận, AVP, top-4 và số lần bị chặn theo patch. Bỏ trận có người hỗ trợ hoặc chưa kết thúc; `.runtime/rounds.json` chỉ giữ tối đa 20 trận gần đây, nên lưu/đối chiếu kết quả các đợt riêng nếu cần đánh giá dài hạn. Khi duyệt một quyết định DPO, thêm `reviewed_action` (`save`, `level` hoặc `roll`) và `review_reason` vào dòng round tương ứng; không tự suy ra hành động đúng chỉ từ một round thua.
+
+### Dữ liệu và giới hạn của bản train
+
+`train.sh` tạo bộ train/valid/test từ bài tập code sinh ra và `data/finetune/reviewed.jsonl` (55 mẫu kiến thức vị trí). Các JSONL sinh ra được giữ cục bộ, không có trong Git. Chỉ dùng nhãn chiến thuật đã được duyệt để tạo cặp DPO; điểm reward của một vòng thua không đủ quy lỗi cho nước đi cuối. Chia holdout theo `game_id`/`match_id` khi record có metadata; giữ patch mới làm bộ test ngoài train trước khi phát hành. Số bước train mặc định xấp xỉ 3 lượt qua dữ liệu đã balance, giới hạn 20–300; nên dùng `finetune.continuous` để có so sánh baseline/candidate trước khi phát hành.

@@ -9,7 +9,7 @@ from finetune.metrics import strict_object, valid_shape
 
 
 class DPOPairsTests(unittest.TestCase):
-    def test_build_dpo_pairs_from_all_sources(self):
+    def test_dpo_requires_review_by_default(self):
         with TemporaryDirectory() as d:
             root = Path(d)
             strat = root / "strategy.json"
@@ -29,12 +29,17 @@ class DPOPairsTests(unittest.TestCase):
                             "blocked": 2,
                             "items": ["A", "B", "C", "D"],
                             "plans": [[20, 40, 7, "save", "idle"]],
+                            "reviewed_action": "roll",
                         }
                     ]
                 }
             ]))
             pairs = build_dpo_pairs(strategy_path=strat, rounds_path=rounds)
-            self.assertGreaterEqual(len(pairs), 6)
+            self.assertEqual(len(pairs), 1)
+            self.assertGreaterEqual(len(build_dpo_pairs(strategy_path=strat, rounds_path=rounds,
+                                                         include_synthetic=True)), 6)
+            with self.assertRaisesRegex(ValueError, "not reviewed"):
+                build_dpo_pairs(use_sim=True)
             for p in pairs:
                 c = strict_object(p["chosen"])
                 r = strict_object(p["rejected"])
@@ -43,6 +48,21 @@ class DPOPairsTests(unittest.TestCase):
                 self.assertNotEqual(c, r)
                 self.assertTrue(valid_shape(c, {"action": "save"}))
                 self.assertTrue(valid_shape(r, {"action": "save"}))
+
+    def test_unreviewed_bad_round_does_not_create_preference(self):
+        from finetune.dpo_pairs import _pairs_from_rounds
+        with TemporaryDirectory() as d:
+            path = Path(d) / "rounds.json"
+            game = {"rounds": [{"stage": "4-3", "hp0": 60, "hp": 20,
+                                "gold": 40, "level": 7, "blocked": 2,
+                                "plans": [[20, 40, 7, "save", "idle"]]}]}
+            path.write_text(json.dumps([game]))
+            self.assertEqual(_pairs_from_rounds(path), [])
+            game["rounds"][0].update(reviewed_action="roll", review_reason="Cần ổn định.")
+            path.write_text(json.dumps([game]))
+            pairs = _pairs_from_rounds(path)
+            self.assertEqual(len(pairs), 1)
+            self.assertEqual(strict_object(pairs[0]["chosen"]), {"action": "roll"})
 
     def test_dpo_loss_np_prefers_positive_margin(self):
         loss_pos, m_pos, acc_pos = dpo_loss_np(-1.0, -3.0, -1.5, -2.0, nll_c=0.5, beta=0.1)

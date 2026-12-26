@@ -33,6 +33,7 @@ from finetune.crawl_cdragon import (
 from finetune.crawl_metatft import (
     DEFAULT_RANK,
     crawl_meta_comps,
+    fetch_snapshot,
     crawl_meta_stats,
 )
 from finetune.meta_derived import build_meta_derived
@@ -100,8 +101,13 @@ def run_once(
             stage.mkdir(parents=True, exist_ok=True)
             try:
                 crawl_cdragon(stage / "game_data.json")
-                crawl_meta_comps(stage / "meta_comps_metatft.json", max_comps=max_comps, rank=rank)
-                crawl_meta_stats(stage / "meta_stats.json", max_comps=max_comps, rank=rank)
+                gd_snapshot = load_json(stage / "game_data.json")
+                snapshot = fetch_snapshot(rank, expected_set=gd_snapshot["set"],
+                                          expected_patch=gd_snapshot["patch"])
+                crawl_meta_comps(stage / "meta_comps_metatft.json", max_comps=max_comps,
+                                 snapshot=snapshot, patch=gd_snapshot["patch"])
+                crawl_meta_stats(stage / "meta_stats.json", max_comps=max_comps,
+                                 snapshot=snapshot, set_name=gd_snapshot["set"])
             except Exception as exc:
                 return _write_status(meta_rt, {
                     "status": "fetch_failed",
@@ -120,6 +126,13 @@ def run_once(
         known = known_champions(extra=gd_champs, game_data_path=stage / "game_data.json")
         errors.extend(validate_meta_comps(mc, known_champs=known))
         errors.extend(validate_meta_stats(ms, known_champs=known))
+        if isinstance(gd, dict) and isinstance(ms, dict) and isinstance(mc, list):
+            if gd.get("set") != ms.get("set"):
+                errors.append("MetaTFT set differs from CommunityDragon")
+            if any(c.get("patch") != gd.get("patch") for c in mc if isinstance(c, dict)):
+                errors.append("MetaTFT comp patch differs from CommunityDragon")
+            if set(ms.get("comps") or {}) != {c.get("name") for c in mc if isinstance(c, dict)}:
+                errors.append("MetaTFT comps and stats do not describe the same snapshot")
 
         if errors:
             return _write_status(meta_rt, {
