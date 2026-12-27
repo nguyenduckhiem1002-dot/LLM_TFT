@@ -1,8 +1,11 @@
 """Prepare and validate MLX LoRA chat JSONL datasets for TFT-Qwen3-0.6B."""
 
 import argparse
+from collections import Counter
 import hashlib
 import json
+import math
+import os
 import random
 from pathlib import Path
 from typing import Any, Dict, List
@@ -125,10 +128,52 @@ def _user_content(rec: Dict[str, Any]) -> str:
     return next((str(m["content"]) for m in rec["messages"] if m["role"] == "user"), "")
 
 
+ACTIONS = ("save", "level", "roll")
+
+
+def action_label(record):
+    """Return (task, action) for economy and round-plan rows, else None."""
+    from finetune.metrics import strict_object
+    obj = strict_object(str(record["messages"][-1]["content"]))
+    if not obj or obj.get("action") not in ACTIONS:
+        return None
+    return ("plan" if "front" in obj else "action"), obj["action"]
+
+
+def coverage_gaps(records, **parts):
+    """List economy actions absent from each part, if records contain economy rows at all."""
+    economy = lambda rows: {label[1] for r in rows if (label := action_label(r)) and label[0] == "action"}
+    if not economy(records):
+        return []
+    return [f"{name} thiếu {action}" for name, rows in parts.items()
+            for action in ACTIONS if action not in economy(rows)]
+
+
+def require_action_coverage(train, valid, test):
+    gaps = coverage_gaps([*train, *valid, *test], train=train, valid=valid, test=test)
+    if gaps:
+        raise ValueError("Dataset split lost an economy action: " + ", ".join(gaps))
+
+
+def trainable(records):
+    """Drop plans whose moves are unlabelled; they would teach the model to answer with empty lists."""
+    return [r for r in records if not r.get("partial_plan")]
+
+
+def training_iters(rows, epochs, batch_size, accumulation=1):
+    """mlx-lm counts one micro-batch per iteration. End on an optimizer update."""
+    return max(1, math.ceil(rows * epochs / batch_size / accumulation)) * accumulation
+
+
+def describe_steps(rows, iters, batch_size, accumulation=1):
+    return (f"{rows} rows, {iters} iters x {batch_size} = {iters * batch_size / max(1, rows):.2f} epochs, "
+            f"{iters // accumulation} optimizer updates")
+
+
 def dedupe_and_split(
     records: List[Dict[str, Any]], seed: int = 0
 ) -> tuple[List[Dict[str, Any]], List[Dict[str, Any]], List[Dict[str, Any]]]:
-    """Dedupe by user prompt, shuffle deterministically, and split with zero overlap."""
+    """Dedupe by prompt, then split whole groups so every held-out part covers each action."""
     seen = set()
     unique: List[Dict[str, Any]] = []
     for rec in records:
@@ -147,7 +192,24 @@ def dedupe_and_split(
         raise ValueError("Need at least three distinct game/prompt groups")
     n_test = max(1, int(n * 0.1))
     n_val = max(1, int(n * 0.1))
-    buckets = (keys[:n - n_test - n_val], keys[n - n_test - n_val:n - n_test], keys[n - n_test:])
+    labels = {k: {label for r in groups[k] if (label := action_label(r))} for k in keys}
+    spread = Counter(label for found in labels.values() for label in found)
+
+    def take(size):
+        need = {label for label, count in spread.items() if count >= 3}
+        chosen = []
+        for key in reversed(keys):
+            if labels[key] & need:
+                chosen.append(key)
+                need -= labels[key]
+        chosen += [k for k in reversed(keys) if k not in chosen][:max(0, size - len(chosen))]
+        for key in chosen:
+            keys.remove(key)
+        return chosen
+
+    test_keys = take(n_test)
+    valid_keys = take(n_val)
+    buckets = (keys, valid_keys, test_keys)
     return (
         [row for key in buckets[0] for row in groups[key]],
         [row for key in buckets[1] for row in groups[key]],
@@ -181,12 +243,26 @@ def fixed_split(records, directory, initialize=dedupe_and_split):
     digest = " ".join(hashlib.sha256(path.read_bytes()).hexdigest() for path in paths)
     if manifest.exists() and manifest.read_text() != digest:
         raise ValueError("Holdout changed")
+    pinned = [[json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()] for path in paths]
+    if coverage_gaps(records, valid=pinned[0], test=pinned[1]):
+        _, valid, test = initialize(records)
+        if not coverage_gaps(records, valid=valid, test=test):
+            archive = directory / f"superseded-{digest[:12]}"
+            archive.mkdir()
+            for path in (*paths, manifest):
+                if path.exists():
+                    os.replace(path, archive / path.name)
+            print(f"Holdout thiếu lớp action, đã lập bộ mới. Bộ cũ: {archive}. "
+                  "Điểm trên hai bộ không so sánh được với nhau.", flush=True)
+            for path, rows in zip(paths, (valid, test)):
+                write_jsonl(path, rows)
+            digest = " ".join(hashlib.sha256(path.read_bytes()).hexdigest() for path in paths)
     seen = set()
     reserved_groups = set()
     parts = []
     for path in paths:
         part_groups = set()
-        rows = [json.loads(line) for line in path.read_text().splitlines()]
+        rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
         if not rows:
             raise ValueError("Empty holdout")
         for row in rows:
@@ -272,6 +348,8 @@ def main() -> None:
 
     records = [r for r in raw_records if validate_record(r)]
     train_recs, val_recs, test_recs = fixed_split(records, args.out_dir)
+    train_recs = trainable(train_recs)
+    require_action_coverage(train_recs, val_recs, test_recs)
     if not args.no_balance:
         from finetune.balance import balance
         train_recs = balance(train_recs)

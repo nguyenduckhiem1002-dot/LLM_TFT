@@ -7,6 +7,8 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from coach.parser import GameState
 from coach.pool_math import (
+    DEFAULT_DISTINCT_CHAMPS as CHAMPS_PER_COST,
+    DEFAULT_SHOP_ODDS as SHOP_ODDS,
     contested_level as calc_contested_level,
     expected_gold_to_hit as calc_expected_gold,
     hit_distribution,
@@ -15,21 +17,6 @@ from coach.pool_math import (
     tier_remaining,
 )
 from coach.vi_en_map import strip_accents
-
-SHOP_ODDS: Dict[int, Tuple[int, int, int, int, int]] = {
-    1: (100, 0, 0, 0, 0),
-    2: (100, 0, 0, 0, 0),
-    3: (75, 25, 0, 0, 0),
-    4: (55, 30, 15, 0, 0),
-    5: (45, 33, 20, 2, 0),
-    6: (30, 40, 25, 5, 0),
-    7: (19, 30, 35, 15, 1),
-    8: (18, 25, 32, 22, 3),
-    9: (15, 20, 25, 30, 10),
-    10: (5, 10, 20, 40, 25),
-}
-
-CHAMPS_PER_COST: Dict[int, int] = {1: 14, 2: 13, 3: 13, 4: 12, 5: 8}
 
 LEVEL_CURVE: List[Tuple[Tuple[int, int], int]] = [
     ((2, 1), 4),

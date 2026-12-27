@@ -261,6 +261,7 @@
         const t = r.training;
         const labels = {
           off: 'Đã tắt theo dõi', checking: 'Đang kiểm tra dữ liệu',
+          insufficient_data: `Chưa train · cần thêm mẫu test: ${Object.entries(t.test_actions || {}).map(([a, n]) => `${a} ${n}/50`).join(', ')}`,
           training: `Đang train · bước ${t.step || 0}/${t.iters}`,
           scoring: `Đang so sánh hai adapter trên ${t.test} mẫu`,
           rejected: "Giữ adapter cũ · bản thử không đạt",

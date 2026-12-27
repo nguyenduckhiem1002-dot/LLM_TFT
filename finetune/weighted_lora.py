@@ -161,7 +161,7 @@ def train_weighted(args: argparse.Namespace) -> None:
     import mlx.nn as nn
     import mlx.optimizers as optim
     from mlx_lm.tuner.trainer import TrainingArgs, train as mlx_train
-    from mlx_lm.tuner.utils import linear_to_lora_layers, load_adapters
+    from mlx_lm.tuner.utils import linear_to_lora_layers
     from mlx_lm.utils import load as mlx_load
     import numpy as np
     import yaml
@@ -176,7 +176,7 @@ def train_weighted(args: argparse.Namespace) -> None:
     lora_params = cfg.get("lora_parameters", {"rank": 8, "dropout": 0.05, "scale": 20.0})
     linear_to_lora_layers(model, int(cfg.get("num_layers", 16)), lora_params)
     if args.resume_adapter_file and Path(args.resume_adapter_file).is_file():
-        load_adapters(model, str(Path(args.resume_adapter_file).parent))
+        model.load_weights(str(args.resume_adapter_file), strict=False)
 
     data_dir = Path(args.data)
     train_rows = [json.loads(l) for l in (data_dir / "train.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]

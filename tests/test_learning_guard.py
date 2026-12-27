@@ -43,13 +43,19 @@ class Guard(unittest.TestCase):
             path.mkdir()
             (path/'0000010_adapters.safetensors').write_bytes(b'a')
             return type('Log',(),dict(stdout='1 val 0.3\n10 val 0.2\n'))
+        short = {'roll': 1}
         with patch.object(c,'RUNS',self.root), patch.object(c,'learning_status') as status, \
              patch.object(c.subprocess,'run',side_effect=train) as runner, \
+             patch.object(c,'action_shortage',side_effect=lambda _: short), \
              patch.object(c,'score',side_effect=[dict(loss=.2,decision_loss=.2,valid=4,correct=4),dict(loss=.3,decision_loss=.2,valid=4,correct=4)]):
             status.return_value={'batch':0}
             c.run(10,1,watch=True)
             runner.assert_not_called()
             status.return_value={'batch':1}
+            c.run(10,1,watch=True)
+            runner.assert_not_called()
+            self.assertEqual(json.loads((self.root/'status.json').read_text())['phase'],'insufficient_data')
+            short = {}
             c.run(10,1,watch=True)
             self.assertIn('last_rejected',json.loads((self.root/'latest.json').read_text()))
 
@@ -93,9 +99,11 @@ class Guard(unittest.TestCase):
 
     def test_bad_json_blocks_promotion(self):
         from finetune.score import passes, valid_shape
-        baseline=dict(loss=.3,decision_loss=.4,correct=3,valid=4)
+        baseline=dict(loss=.3,decision_loss=.4,json_valid_rate=1.0,checks=[
+            dict(task='action',gold_action=a,pred_action=a,metrics=dict(primary_match=1))
+            for a in ('save','level','roll') for _ in range(50)])
         self.assertTrue(passes(baseline,baseline))
-        for field in [dict(valid=3),dict(correct=2),dict(decision_loss=.5),dict(loss=float('nan'))]:
+        for field in [dict(json_valid_rate=.98),dict(checks=[]),dict(loss=float('nan'))]:
             self.assertFalse(passes(baseline,dict(baseline,**field)))
         self.assertFalse(valid_shape(dict(pick=True),dict(pick=1)))
         self.assertFalse(valid_shape(dict(action='spam'),dict(action='save')))

@@ -6,10 +6,10 @@ import math
 import random
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from coach.pool_math import DEFAULT_DISTINCT_CHAMPS, DEFAULT_POOL_COPIES, DEFAULT_SHOP_ODDS
+from coach.pool_math import DEFAULT_DISTINCT_CHAMPS, DEFAULT_POOL_COPIES, DEFAULT_SHOP_ODDS, XP_TO_NEXT
 from coach.winprob import DEFAULT_WEIGHTS
 
-XP_NEED: Dict[int, int] = {1: 2, 2: 2, 3: 6, 4: 10, 5: 20, 6: 36, 7: 48, 8: 68, 9: 84, 10: 999}
+XP_NEED: Dict[int, int] = {**XP_TO_NEXT, 10: 999}
 STAGE_DAMAGE: Dict[int, int] = {1: 0, 2: 2, 3: 5, 4: 8, 5: 10, 6: 12, 7: 15}
 PVE_ROUNDS = {(1, 2), (1, 3), (1, 4), (2, 7), (3, 7), (4, 7)}
 
@@ -69,7 +69,7 @@ def obs_to_prompt(obs: Dict[str, Any]) -> str:
     stage = obs.get("stage") or f"{obs['phase']}-{obs['round']}"
     level = int(obs["level"])
     xp = int(obs.get("xp", 0))
-    xp_cap = XP_NEED.get(level, 84)
+    xp_cap = XP_NEED.get(level, 68)
     gold = int(obs["gold"])
     hp = int(obs["hp"])
     streak = int(obs.get("streak", 0))

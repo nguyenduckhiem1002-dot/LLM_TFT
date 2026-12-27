@@ -111,13 +111,13 @@ def _pairs_from_rounds(rounds_path: Optional[Path]) -> List[Dict[str, Any]]:
 
 def _synthetic_principle_pairs() -> List[Dict[str, Any]]:
     cases = [
-        ("Vòng 4-3. Level 7 (XP 12/48), vàng 32, máu 24.\n" + ACTION_SUFFIX,
+        ("Vòng 4-3. Level 7 (XP 12/60), vàng 32, máu 24.\n" + ACTION_SUFFIX,
          "roll", "Máu dưới 35, ưu tiên roll ổn định giữ máu.", "save", "Giữ vàng lấy lãi."),
         ("Vòng 1-3. Level 3 (XP 2/6), vàng 8, máu 100.\n" + ACTION_SUFFIX,
          "save", "Giai đoạn 1 không roll, tích vàng.", "roll", "Roll sớm vòng 1."),
         ("Vòng 3-2. Level 5 (XP 16/20), vàng 34, máu 82.\n" + ACTION_SUFFIX,
          "level", "Đúng mốc 3-2 lên cấp 6 giữ nhịp.", "save", "Không mua XP."),
-        ("Vòng 4-2. Level 7 (XP 36/48), vàng 52, máu 74.\n" + ACTION_SUFFIX,
+        ("Vòng 4-2. Level 7 (XP 48/60), vàng 52, máu 74.\n" + ACTION_SUFFIX,
          "level", "Đủ vàng lên cấp 8 đúng mốc 4-2.", "roll", "Roll hết ở cấp 7."),
     ]
     out: List[Dict[str, Any]] = []

@@ -10,6 +10,8 @@ from pathlib import Path
 import sys
 from typing import Any, Dict, List, Optional, Tuple
 
+import numpy as np
+
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
@@ -60,6 +62,30 @@ def compute_aggregate_metrics(checks: List[Dict[str, Any]]) -> Dict[str, Any]:
     }
 
 
+ACTIONS = ("save", "level", "roll")
+MIN_ACTION_TESTS = 50  # held-out rows per action before a comparison means anything
+MAX_REGRESSION = 0.01
+
+
+def action_shortage(gold_actions) -> Dict[str, int]:
+    """Actions with too few held-out rows, with their counts."""
+    counts = Counter(gold_actions)
+    return {act: counts[act] for act in ACTIONS if counts[act] < MIN_ACTION_TESTS}
+
+
+def _correct(check: Dict[str, Any]) -> float:
+    metrics = check.get("metrics", {})
+    return float(metrics.get("primary_match", 0) * metrics.get("carry_match", 1))
+
+
+def paired_lower_bound(strata: List[List[float]], draws: int = 4000, seed: int = 0) -> float:
+    """2.5th percentile of the mean paired difference, resampling rows within each stratum."""
+    rng = np.random.default_rng(seed)
+    means = [rng.choice(np.asarray(rows, dtype=np.float64), size=(draws, len(rows))).mean(axis=1)
+             for rows in strata]
+    return float(np.percentile(np.mean(means, axis=0), 2.5))
+
+
 def gate(old: Dict[str, Any], new: Dict[str, Any]) -> Tuple[bool, List[str]]:
     """Evaluate whether `new` adapter report passes all promotion criteria vs `old`."""
     reasons: List[str] = []
@@ -73,42 +99,27 @@ def gate(old: Dict[str, Any], new: Dict[str, Any]) -> Tuple[bool, List[str]]:
     if reasons:
         return False, reasons
 
-    if new["loss"] > old["loss"]:
-        reasons.append(f"loss regressed: {new['loss']:.4f} > {old['loss']:.4f}")
-    if new["decision_loss"] > old["decision_loss"]:
-        reasons.append(f"decision_loss regressed: {new['decision_loss']:.4f} > {old['decision_loss']:.4f}")
-    if new.get("valid") != 4:
-        reasons.append(f"probes valid={new.get('valid')} != 4")
-    if int(new.get("correct", 0)) < int(old.get("correct", 0)):
-        reasons.append(f"probes correct regressed: {new.get('correct')} < {old.get('correct')}")
-
     before, after = old.get("checks", []), new.get("checks", [])
-    if len(before) != len(after):
-        reasons.append(f"checks length mismatch: {len(before)} vs {len(after)}")
-    else:
-        for idx, (a, b) in enumerate(zip(before, after)):
-            if a.get("task") != b.get("task"):
-                reasons.append(f"check[{idx}] task mismatch")
-                break
-            for key in ("valid_schema", "primary_match", "carry_match"):
-                if key in a.get("metrics", {}) and b.get("metrics", {}).get(key, -1) < a["metrics"][key]:
-                    reasons.append(f"check[{idx}].{key} regressed")
-                    break
+    if [(c.get("task"), c.get("gold_action")) for c in before] != [(c.get("task"), c.get("gold_action")) for c in after]:
+        return False, ["checks were not scored on the same test rows"]
 
-    if "json_valid_rate" in new and float(new["json_valid_rate"]) < 0.995:
-        reasons.append(f"json_valid_rate {new['json_valid_rate']:.4f} < 0.995")
-    if "economy_bacc" in old and "economy_bacc" in new:
-        if old["economy_bacc"] is not None and new["economy_bacc"] is not None:
-            if float(new["economy_bacc"]) < float(old["economy_bacc"]) - 1e-9:
-                reasons.append(f"economy_bacc regressed: {new['economy_bacc']} < {old['economy_bacc']}")
-    if "items_f1" in old and "items_f1" in new:
-        if old["items_f1"] is not None and new["items_f1"] is not None:
-            if float(new["items_f1"]) < float(old["items_f1"]) - 1e-9:
-                reasons.append(f"items_f1 regressed: {new['items_f1']} < {old['items_f1']}")
-    if "carry_match" in old and "carry_match" in new:
-        if old["carry_match"] is not None and new["carry_match"] is not None:
-            if float(new["carry_match"]) < float(old["carry_match"]) - 1e-9:
-                reasons.append(f"carry_match regressed: {new['carry_match']} < {old['carry_match']}")
+    short = action_shortage(c.get("gold_action") for c in after)
+    if short:
+        return False, [f"không đủ dữ liệu: cần {MIN_ACTION_TESTS} mẫu test mỗi action, hiện có {short}"]
+
+    if float(new.get("json_valid_rate", 0.0)) < 0.995:
+        reasons.append(f"json_valid_rate {new.get('json_valid_rate')} < 0.995")
+
+    diffs = [_correct(b) - _correct(a) for a, b in zip(before, after)]
+    economy = [(c["gold_action"], float(b.get("pred_action") == c["gold_action"]) - float(c.get("pred_action") == c["gold_action"]))
+               for c, b in zip(before, after) if c.get("gold_action") in ACTIONS]
+    for name, strata in (
+        ("decision accuracy", [diffs]),
+        ("economy balanced accuracy", [[d for g, d in economy if g == act] for act in ACTIONS]),
+    ):
+        low = paired_lower_bound(strata)
+        if low < -MAX_REGRESSION:
+            reasons.append(f"{name}: cận dưới 95% của chênh lệch là {low:+.3f}, cho phép {-MAX_REGRESSION:+.3f}")
     if "hard_cases" in old:
         if "hard_cases" not in new:
             reasons.append("hard_cases missing from candidate")

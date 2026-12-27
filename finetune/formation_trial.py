@@ -35,7 +35,9 @@ def select(pool, questions, repeats=1, extra_holders=0):
     if not selected:
         raise ValueError("No approved positions in train")
     picks = categories["pick"][:6]
-    decision = picks+categories["plan"][:16]+categories["holder"][:12+extra_holders]+categories["action"][:20-len(picks)]
+    decision = picks+categories["plan"][:16]+categories["action"][:20-len(picks)]
+    # Unlabelled plans are not trained on, so holder decisions fill the remaining rehearsal slots.
+    decision += categories["holder"][:48+extra_holders-len(decision)]
     knowledge_count = 112 - extra_holders
     if extra_holders not in (0,16) or not 1 <= repeats <= 6 or len(selected)*repeats > knowledge_count:
         raise ValueError("Too many position samples")
