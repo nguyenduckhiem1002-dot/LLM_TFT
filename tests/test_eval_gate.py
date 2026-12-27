@@ -14,10 +14,9 @@ def _base_report(**overrides):
         "items_f1": 0.75,
         "carry_match": 0.80,
         "ms_per_decision": 100.0,
-        "checks": [
-            {"task": "plan", "gold_action": "save", "pred_action": "save", "metrics": {"valid_schema": 1, "primary_match": 1, "carry_match": 1, "items_f1": 0.75}},
-            {"task": "action", "gold_action": "roll", "pred_action": "roll", "metrics": {"valid_schema": 1, "primary_match": 1}},
-        ],
+        "checks": [{"task": "action", "gold_action": act, "pred_action": act,
+                    "metrics": {"valid_schema": 1, "primary_match": 1}}
+                   for act in ("save", "level", "roll") for _ in range(50)],
     }
     rep.update(overrides)
     return rep
@@ -34,11 +33,11 @@ class EvalGateTests(unittest.TestCase):
         old = _base_report()
         for bad in (
             {"json_valid_rate": 0.99},
-            {"economy_bacc": 0.65},
-            {"items_f1": 0.70},
-            {"carry_match": 0.75},
+            {"loss": float("nan")},
             {"ms_per_decision": 115.0},
-            {"checks": [old["checks"][0], {"task": "action", "metrics": {"valid_schema": 1, "primary_match": 0}}]},
+            {"checks": old["checks"][1:]},
+            {"checks": [dict(c, pred_action="save", metrics={"valid_schema": 1, "primary_match": int(i < 135)})
+                        for i, c in enumerate(old["checks"])]},
         ):
             ok, reasons = gate(old, _base_report(**bad))
             self.assertFalse(ok, f"Expected failure for {bad}")

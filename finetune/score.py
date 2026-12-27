@@ -35,6 +35,10 @@ def evaluate_adapter(folder, adapter):
         task, metrics = diagnostics(messages,raw)
         if task not in ("plan","action","pick","holder"):
             raise ValueError("Invalid held-out reference")
+        if row.get("partial_plan"):
+            # These moves have no reference label, so a non-empty answer is not an error.
+            metrics = {k: v for k, v in metrics.items() if k not in
+                       ("buy_f1", "sell_f1", "in_f1", "out_f1", "items_f1")}
         check_entry = dict(task=task, metrics=metrics)
         if task in ("plan", "action"):
             gold_obj = strict_object(messages[-1]["content"]) or {}

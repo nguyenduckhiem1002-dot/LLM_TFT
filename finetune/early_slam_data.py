@@ -130,10 +130,10 @@ def generate_pool_econ(
     suffix = 'Chọn cho vòng chuẩn bị này: save (giữ vàng lấy lãi), level (mua XP), roll (đổi shop tìm tướng). Nghĩ ngắn rồi trả JSON: {"action": "save|level|roll"}'
     scenarios = [
         ("3-2", 6, "0/36", 52, 78, "open", 14, 18, 22),
-        ("4-1", 7, "24/48", 44, 62, "light", 8, 10, 26),
+        ("4-1", 7, "24/60", 44, 62, "light", 8, 10, 26),
         ("4-2", 8, "0/68", 38, 28, "open", 7, 10, 24),
         ("3-5", 6, "12/36", 54, 72, "dead", 1, 18, 999),
-        ("4-2", 7, "44/48", 56, 70, "heavy", 3, 10, 58),
+        ("4-2", 7, "56/60", 56, 70, "heavy", 3, 10, 58),
     ]
     for i, comp in enumerate(comps[:12]):
         stage, lvl, xp, gold, hp, c_lvl, rem, pool_sz, eg = scenarios[i % len(scenarios)]
@@ -176,7 +176,7 @@ def generate_hard_cases(
         hp_a = 15 + (idx % 10)
         gold_a = 24 + rng.randint(0, 20)
         p_a = (
-            f"Vòng 4-5. Level 7 (XP 10/48), vàng {gold_a}, máu {hp_a}.\n"
+            f"Vòng 4-5. Level 7 (XP 10/60), vàng {gold_a}, máu {hp_a}.\n"
             f"Đội meta: {comp.get('name')}. Pool: {carry} còn 5/10 bản, tranh heavy, cần ~34v để lên 2★.\n{suffix}"
         )
         records.append(training_record(_decision(p_a, f"Máu nguy hiểm ({hp_a}), bắt buộc roll ổn định.", {"action": "roll"})))

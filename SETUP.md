@@ -8,7 +8,7 @@ Cần Xcode Command Line Tools, Python 3.12 và uv. Cần tải các tệp Git L
 
 ```bash
 uv venv --python 3.12
-uv pip install fastapi uvicorn requests pydantic pillow numpy mlx-lm rapidocr-onnxruntime
+uv pip install -r requirements.txt
 hf download Qwen/Qwen3-0.6B
 mkdir -p bin model
 if [ ! -e model/lora ] && [ -d lora ]

@@ -50,7 +50,7 @@ def train_dpo(args: argparse.Namespace) -> None:
     import mlx.core as mx
     import mlx.nn as nn
     import mlx.optimizers as optim
-    from mlx_lm.tuner.utils import linear_to_lora_layers, load_adapters
+    from mlx_lm.tuner.utils import linear_to_lora_layers
     from mlx_lm.utils import load as mlx_load
     from mlx.utils import tree_flatten
     import yaml
@@ -68,13 +68,16 @@ def train_dpo(args: argparse.Namespace) -> None:
     ref_model.freeze()
     if args.resume_adapter_file and Path(args.resume_adapter_file).is_file():
         linear_to_lora_layers(ref_model, int(cfg.get("num_layers", 16)), lora_params)
-        load_adapters(ref_model, str(Path(args.resume_adapter_file).parent))
+        ref_model.load_weights(str(args.resume_adapter_file), strict=False)
+
+    # New LoRA layers start in training mode; dropout would add noise to the reference.
+    ref_model.eval()
 
     model, _ = mlx_load(model_name)
     model.freeze()
     linear_to_lora_layers(model, int(cfg.get("num_layers", 16)), lora_params)
     if args.resume_adapter_file and Path(args.resume_adapter_file).is_file():
-        load_adapters(model, str(Path(args.resume_adapter_file).parent))
+        model.load_weights(str(args.resume_adapter_file), strict=False)
 
     data_dir = Path(args.data)
     train_rows = [json.loads(l) for l in (data_dir / "train.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
@@ -124,12 +127,14 @@ def train_dpo(args: argparse.Namespace) -> None:
     (adapter_dir / "adapter_config.json").write_text(json.dumps(cfg_out, indent=2), encoding="utf-8")
 
     def eval_valid() -> Tuple[float, float]:
+        model.eval()
         tot_l, tot_a = 0.0, 0.0
         for it_v in valid_data:
-            (lv, margin), _ = loss_and_grad(model, it_v)
+            lv, margin = loss_fn(model, it_v)
             mx.eval(lv, margin)
             tot_l += float(lv.item())
             tot_a += 1.0 if float(margin.item()) > 0 else 0.0
+        model.train()
         n_v = max(1, len(valid_data))
         return tot_l / n_v, tot_a / n_v
 

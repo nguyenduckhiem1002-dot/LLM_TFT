@@ -35,12 +35,13 @@ class Diagnostics(unittest.TestCase):
 
     def test_different_errors_cannot_cancel(self):
         from finetune.score import passes
-        old=dict(loss=.3,decision_loss=.4,correct=2,valid=4,checks=[
-            dict(task="plan",metrics=dict(primary_match=1,valid_schema=1,carry_match=1)),
-            dict(task="action",metrics=dict(primary_match=0,valid_schema=1))])
-        new=dict(old,checks=list(reversed(old['checks'])))
-        self.assertFalse(passes(old,new))
-        new['checks']=[dict(task='plan',metrics=dict(primary_match=0,valid_schema=1,carry_match=1)),
-                       dict(task='action',metrics=dict(primary_match=1,valid_schema=1))]
-        self.assertFalse(passes(old,new))
+        def report(wrong):
+            return dict(loss=.3,decision_loss=.4,json_valid_rate=1.0,checks=[
+                dict(task="action",gold_action=a,pred_action="none" if a==wrong else a,
+                     metrics=dict(primary_match=int(a!=wrong),valid_schema=1))
+                for a in ("save","level","roll") for _ in range(50)])
+        old=report("roll")
+        self.assertFalse(passes(old,dict(old,checks=list(reversed(old['checks'])))))
+        # Fixing one action by breaking another leaves the average unchanged but is not proven safe.
+        self.assertFalse(passes(report("roll"),dict(report("save"))))
         self.assertTrue(passes(old,old))

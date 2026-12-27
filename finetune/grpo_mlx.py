@@ -62,7 +62,8 @@ def train_grpo(args: argparse.Namespace) -> None:
     import mlx.optimizers as optim
     from mlx.utils import tree_flatten
     from mlx_lm import generate as mlx_generate
-    from mlx_lm.tuner.utils import linear_to_lora_layers, load_adapters
+    from mlx_lm.sample_utils import make_sampler
+    from mlx_lm.tuner.utils import linear_to_lora_layers
     from mlx_lm.utils import load as mlx_load
     import yaml
 
@@ -81,13 +82,16 @@ def train_grpo(args: argparse.Namespace) -> None:
     ref_model.freeze()
     if args.resume_adapter_file and Path(args.resume_adapter_file).is_file():
         linear_to_lora_layers(ref_model, int(cfg.get("num_layers", 16)), lora_params)
-        load_adapters(ref_model, str(Path(args.resume_adapter_file).parent))
+        ref_model.load_weights(str(args.resume_adapter_file), strict=False)
+
+    # New LoRA layers start in training mode; dropout would add noise to the reference.
+    ref_model.eval()
 
     model, _ = mlx_load(model_name)
     model.freeze()
     linear_to_lora_layers(model, int(cfg.get("num_layers", 16)), lora_params)
     if args.resume_adapter_file and Path(args.resume_adapter_file).is_file():
-        load_adapters(model, str(Path(args.resume_adapter_file).parent))
+        model.load_weights(str(args.resume_adapter_file), strict=False)
 
     def seq_logp(mdl, ids_mx, prompt_len: int):
         logits = mdl(ids_mx[:, :-1])
@@ -108,6 +112,7 @@ def train_grpo(args: argparse.Namespace) -> None:
     rng = np.random.default_rng(0)
     beta = float(args.beta)
     G = int(args.group_size)
+    sampler = make_sampler(temp=0.7)
 
     for step in range(1, int(args.iters) + 1):
         obs = {
@@ -122,10 +127,12 @@ def train_grpo(args: argparse.Namespace) -> None:
         prompt_str = tokenizer.apply_chat_template(msgs, add_generation_prompt=True, tokenize=False)
         p_len = len(tokenizer.encode(prompt_str, add_special_tokens=False))
 
+        model.eval()
         completions = [
-            mlx_generate(model, tokenizer, prompt=prompt_str, max_tokens=160, temp=0.7, verbose=False)
+            mlx_generate(model, tokenizer, prompt=prompt_str, max_tokens=160, sampler=sampler, verbose=False)
             for _ in range(G)
         ]
+        model.train()
         rewards = [score_completion(obs, c) for c in completions]
         advs = compute_group_advantages(rewards)
 

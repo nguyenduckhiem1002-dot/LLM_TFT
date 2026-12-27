@@ -42,9 +42,12 @@ def exercises(bis, teams):
         for hp,gold,action,reason in [(85,49,"save","Máu còn cao, giữ lãi."),
                                       (12,39,"roll","Máu nguy hiểm, tìm nâng cấp ngay.")]:
             st.hp, st.gold = hp,gold
-            yield decision(build_round_plan_prompt(st),reason,
+            row = decision(build_round_plan_prompt(st),reason,
                            dict(action=action,buy=[],sell=[],**{"in":[]},out=[],carry=carry,
                                 items={},front=[n for n in front if n in board]))
+            # Buys, swaps and items are not labelled here, so these rows only score action/carry/front.
+            row["partial_plan"] = True
+            yield row
         if team['playstyle'].startswith('lvl '):
             st.stage="3-2"
             a=i%3
@@ -56,7 +59,7 @@ def exercises(bis, teams):
                                          (9+i,32+i,0,"roll","Máu thấp, còn xa mốc lên cấp, roll để ổn định."),
                                          (60+i,54+i,56,"level","Mua 4 XP lên cấp vẫn giữ 50 vàng.")]:
             prompt=f"Vòng 4-1. Level 7 (XP {xp}/60), vàng {gold}, máu {hp}.\n{suffix}"
-            yield decision(prompt,reason,dict(action=action), group_id=f"synthetic-stage4-action-{action}")
+            yield decision(prompt,reason,dict(action=action), group_id=f"synthetic-stage4-{i//2}")
 
 
 def corrections(root):

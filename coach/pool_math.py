@@ -17,12 +17,15 @@ DEFAULT_SHOP_ODDS: Dict[int, Tuple[int, int, int, int, int]] = {
     4: (55, 30, 15, 0, 0),
     5: (45, 33, 20, 2, 0),
     6: (30, 40, 25, 5, 0),
-    7: (19, 30, 35, 15, 1),
-    8: (18, 25, 32, 22, 3),
-    9: (15, 20, 25, 30, 10),
+    7: (16, 30, 43, 10, 1),
+    8: (15, 20, 32, 30, 3),
+    9: (10, 17, 25, 33, 15),
     10: (5, 10, 20, 40, 25),
 }
-DEFAULT_DISTINCT_CHAMPS: Dict[int, int] = {1: 14, 2: 13, 3: 13, 4: 12, 5: 8}
+# Base pool only; champions unlocked during a game are not counted.
+DEFAULT_DISTINCT_CHAMPS: Dict[int, int] = {1: 14, 2: 13, 3: 14, 4: 13, 5: 8}
+# XP needed to leave each level. Must match data/game_rules.json (tested).
+XP_TO_NEXT: Dict[int, int] = {1: 2, 2: 2, 3: 6, 4: 10, 5: 20, 6: 36, 7: 60, 8: 68, 9: 68}
 
 
 def load_game_rules() -> Dict[str, object]:

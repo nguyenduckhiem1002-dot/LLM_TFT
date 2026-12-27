@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+requests
+pydantic
+pillow
+numpy
+rapidocr-onnxruntime
+# Trainers rely on mlx-lm internals; rerun tests/test_mlx_smoke.py before changing these.
+# mlx 0.33.0 wheels need macOS 15 or later.
+mlx==0.33.0
+mlx-lm==0.32.2

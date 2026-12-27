@@ -15,9 +15,11 @@ import time
 
 from coach.round_learning import examples, status as learning_status
 from finetune.prepare_data import (SYSTEM_DECISION, SYSTEM_KNOWLEDGE, training_record,
-                                   write_jsonl, fixed_split, prompt_key, dedupe_and_split)
+                                   write_jsonl, fixed_split, prompt_key, dedupe_and_split, action_label,
+                                   describe_steps, require_action_coverage, trainable, training_iters)
+from finetune.eval_gate import action_shortage, gate
 from finetune.replay import exercises, corrections
-from finetune.score import answer, passes
+from finetune.score import answer
 from finetune.legacy_review import approved_pool, state_key
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -186,7 +188,8 @@ def mix_legacy(train, reserved, pool, batch):
     return train + [eligible[k] for k in (order[offset:]+order[:offset])[:capacity]]
 
 
-def run(iters, minimum, watch=False, trial_questions=None, trial_repeats=1, extra_holders=0, mode="sft"):
+def run(iters, minimum, watch=False, trial_questions=None, trial_repeats=1, extra_holders=0, mode="sft", epochs=1.0):
+    """Train and score one candidate. `iters` overrides the count derived from `epochs`."""
     state = RUNS / "latest.json"
     prev = json.loads(state.read_text()) if state.exists() else {}
     batch = learning_status().get("batch",0)
@@ -196,6 +199,13 @@ def run(iters, minimum, watch=False, trial_questions=None, trial_repeats=1, extr
         return
     rows = dataset()
     train, valid, test = fixed_split([rows[k] for k in sorted(rows)], RUNS/"holdout", initial_split)
+    train = trainable(train)
+    require_action_coverage(train, valid, test)
+    short = action_shortage(label[1] for r in test if (label := action_label(r)))
+    if watch and short:
+        # The gate could not accept any candidate, so do not spend GPU time during games.
+        publish("insufficient_data", test_actions=short, review_batch=batch)
+        return
     train = mix_legacy(train,valid+test,approved_pool(),max(0,batch-1))
     if trial_questions is not None:
         if watch or RUNS.resolve().parent != (ROOT/".runtime/formation-trials").resolve():
@@ -226,7 +236,6 @@ def run(iters, minimum, watch=False, trial_questions=None, trial_repeats=1, extr
             print("Round audit unavailable:", exc, flush=True)
     base = Path(prev.get("adapter", ROOT / "model/lora"))
     candidate = folder / "adapter"
-    eval_every = max(1, min(10, iters // 2))
     print(folder, "test/valid/train", list(map(len, parts)), "resume", base, flush=True)
     if mode == "dpo":
         dpo_dir = ROOT / "data/finetune/dpo"
@@ -235,6 +244,15 @@ def run(iters, minimum, watch=False, trial_questions=None, trial_repeats=1, extr
         if n_dpo < 64:
             publish("waiting", dpo_pairs=n_dpo, minimum=64)
             return
+        n_rows, size = n_dpo, (1, 1)
+    else:
+        import yaml
+        cfg = yaml.safe_load((ROOT / "finetune/lora_config.yaml").read_text(encoding="utf-8"))
+        n_rows, size = len(train_balanced), (cfg["batch_size"], cfg.get("grad_accumulation_steps", 1))
+    iters = iters or training_iters(n_rows, epochs, *size)
+    eval_every = max(1, iters // 4)
+    print(describe_steps(n_rows, iters, *size), flush=True)
+    if mode == "dpo":
         cmd = [sys.executable, "-m", "finetune.dpo_mlx", "-c", "finetune/lora_config.yaml",
                "--data", str(dpo_dir), "--adapter-path", str(candidate),
                "--resume-adapter-file", str(base / "adapters.safetensors"),
@@ -280,7 +298,7 @@ def run(iters, minimum, watch=False, trial_questions=None, trial_repeats=1, extr
         try:
             scores["baseline"] = score(folder, base)
             scores["candidate"] = score(folder, candidate)
-            selection["accepted"] = passes(scores["baseline"], scores["candidate"])
+            selection["accepted"], scores["reasons"] = gate(scores["baseline"], scores["candidate"])
         except (OSError, ValueError, TypeError, IndexError, KeyError, subprocess.SubprocessError) as exc:
             scores["error"] = type(exc).__name__
             selection["accepted"] = False
@@ -312,6 +330,7 @@ def run(iters, minimum, watch=False, trial_questions=None, trial_repeats=1, extr
         publish(
             "rejected",
             iters=iters,
+            reasons=scores.get("reasons", []),
             best_iter=selection["best_iter"],
             val_loss=selection["val_loss"],
             baseline_val_loss=selection["baseline_val_loss"],
@@ -342,12 +361,13 @@ def run(iters, minimum, watch=False, trial_questions=None, trial_repeats=1, extr
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--watch", action="store_true")
-    p.add_argument("--iters", type=int, default=40)
+    p.add_argument("--epochs", type=float, default=1.0, help="Passes over the training rows")
+    p.add_argument("--iters", type=int, default=None, help="Exact micro-batch count, overrides --epochs")
     p.add_argument("--minimum", type=int, default=16)
     p.add_argument("--interval", type=int, default=300)
     p.add_argument("--mode", choices=("sft", "dpo", "both"), default="sft")
     args = p.parse_args()
-    if min(args.minimum, args.iters, args.interval) < 1:
+    if min(args.minimum, args.interval, 1 if args.iters is None else args.iters) < 1 or args.epochs <= 0:
         p.error("positive counts required")
     RUNS.mkdir(exist_ok=True, parents=True)
     with (RUNS / "lock").open("a") as lock:
@@ -356,10 +376,10 @@ if __name__ == "__main__":
             try:
                 publish("checking")
                 if args.mode == "both":
-                    run(args.iters, args.minimum, watch=args.watch, mode="sft")
-                    run(args.iters, args.minimum, watch=args.watch, mode="dpo")
+                    run(args.iters, args.minimum, watch=args.watch, mode="sft", epochs=args.epochs)
+                    run(args.iters, args.minimum, watch=args.watch, mode="dpo", epochs=args.epochs)
                 else:
-                    run(args.iters, args.minimum, watch=args.watch, mode=args.mode)
+                    run(args.iters, args.minimum, watch=args.watch, mode=args.mode, epochs=args.epochs)
             except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError):
                 publish("error")
                 if not args.watch:
