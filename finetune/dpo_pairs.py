@@ -1,4 +1,4 @@
-"""Generate DPO preference pairs (chosen, rejected) from reviews, round credit, and principles."""
+"""Generate DPO preference pairs from reviewed actions; heuristic examples are opt-in."""
 
 from __future__ import annotations
 
@@ -14,10 +14,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from coach.config import SCRATCH_DIR
-from coach.decision_engine import econ_decision
 from coach.llm_client import SYSTEM_DECISION
-from coach.parser import GameState
-from finetune.credit import round_rewards
 from finetune.metrics import strict_object, valid_shape
 from finetune.prepare_data import write_jsonl
 
@@ -74,68 +71,41 @@ def _pairs_from_strategy(strategy_path: Optional[Path]) -> List[Dict[str, Any]]:
     return pairs
 
 
-def _default_chooser(row: Dict[str, Any]) -> Tuple[str, str]:
-    st = GameState(
-        stage=str(row.get("stage") or "3-2"),
-        level=int(row.get("level") or 6),
-        gold=int(row.get("gold") or 0),
-        hp=int(row.get("hp") or 50),
-    )
-    econ = econ_decision(st, None)
-    return str(econ["action"]), str(econ["reason"])
-
-
-def _pairs_from_rounds(
-    rounds_path: Optional[Path],
-    chooser: Optional[Callable[[Dict[str, Any]], Tuple[str, str]]] = None,
-) -> List[Dict[str, Any]]:
+def _pairs_from_rounds(rounds_path: Optional[Path]) -> List[Dict[str, Any]]:
     if not rounds_path or not rounds_path.is_file():
         return []
     try:
         games = json.loads(rounds_path.read_text(encoding="utf-8"))
-    except Exception:
+    except (OSError, ValueError):
         return []
-
-    scored_rows: List[Tuple[float, Dict[str, Any]]] = []
-    for g in games:
-        rewards = round_rewards(g)
-        for row, rew in zip(g.get("rounds", []), rewards):
-            plans = row.get("plans") or []
-            if not plans:
-                continue
-            scored_rows.append((float(rew["reward"]), row))
-    if not scored_rows:
-        return []
-
-    sorted_rewards = sorted(r for r, _ in scored_rows)
-    p20 = sorted_rewards[max(0, int(0.2 * len(sorted_rewards)) - 1)]
-    threshold = max(-0.5, p20)
-    pick_fn = chooser or _default_chooser
 
     pairs: List[Dict[str, Any]] = []
-    for rew, row in scored_rows:
-        if rew >= threshold and rew >= -0.5:
-            continue
-        last_plan = row["plans"][-1]
-        if not isinstance(last_plan, list) or len(last_plan) < 4:
-            continue
-        hp, gold, level, bot_action = last_plan[0], last_plan[1], last_plan[2], last_plan[3]
-        if bot_action not in ("save", "level", "roll"):
-            continue
-        chosen_action, chosen_reason = pick_fn(row)
-        if chosen_action not in ("save", "level", "roll") or chosen_action == bot_action:
-            continue
-        stage = str(row.get("stage") or "3-2")
-        user_txt = f"Vòng {stage}. Level {level}, vàng {gold}, máu {hp}.\n{ACTION_SUFFIX}"
-        chosen = _format_completion(chosen_reason, {"action": chosen_action})
-        rejected = _format_completion(f"Chọn {bot_action} (credit {rew:.2f}).", {"action": bot_action})
-        if _is_valid_pair(chosen, rejected, {"action": "save"}):
-            pairs.append({
-                "prompt": [{"role": "system", "content": SYSTEM_DECISION}, {"role": "user", "content": user_txt}],
-                "chosen": chosen,
-                "rejected": rejected,
-                "weight": 1.2,
-            })
+    for game in games:
+        for row in game.get("rounds", []):
+            # Losing a round is not evidence that the last action was wrong.
+            reviewed_action = row.get("reviewed_action")
+            plans = row.get("plans") or []
+            if reviewed_action not in ("save", "level", "roll") or not plans:
+                continue
+            last_plan = plans[-1]
+            if not isinstance(last_plan, list) or len(last_plan) < 4:
+                continue
+            hp, gold, level, bot_action = last_plan[:4]
+            if bot_action not in ("save", "level", "roll") or reviewed_action == bot_action:
+                continue
+            if not all(type(n) is int for n in (hp, gold, level)):
+                continue
+            stage = str(row.get("stage") or "3-2")
+            user_txt = f"Vòng {stage}. Level {level}, vàng {gold}, máu {hp}.\n{ACTION_SUFFIX}"
+            chosen = _format_completion(str(row.get("review_reason") or "Quyết định đã được duyệt."),
+                                        {"action": reviewed_action})
+            rejected = _format_completion(f"Chọn {bot_action}.", {"action": bot_action})
+            if _is_valid_pair(chosen, rejected, {"action": "save"}):
+                pairs.append({
+                    "prompt": [{"role": "system", "content": SYSTEM_DECISION},
+                               {"role": "user", "content": user_txt}],
+                    "chosen": chosen, "rejected": rejected, "weight": 1.2,
+                })
     return pairs
 
 
@@ -169,26 +139,14 @@ def build_dpo_pairs(
     rounds_path: Optional[Path] = None,
     chooser: Optional[Callable[[Dict[str, Any]], Tuple[str, str]]] = None,
     use_sim: bool = False,
+    include_synthetic: bool = False,
 ) -> List[Dict[str, Any]]:
-    if chooser is None and use_sim:
-        from finetune.macro_sim import rollout_value
-
-        def _sim_chooser(row: Dict[str, Any]) -> Tuple[str, str]:
-            st = {
-                "stage": str(row.get("stage") or "3-2"),
-                "level": int(row.get("level") or 6),
-                "gold": int(row.get("gold") or 0),
-                "hp": int(row.get("hp") or 50),
-            }
-            best = max(("save", "level", "roll"), key=lambda a: rollout_value(st, a, n=8))
-            return best, f"Mô phỏng macro chọn {best}."
-
-        chooser = _sim_chooser
-
-    pairs = []
-    pairs.extend(_pairs_from_strategy(strategy_path))
-    pairs.extend(_pairs_from_rounds(rounds_path, chooser=chooser))
-    pairs.extend(_synthetic_principle_pairs())
+    if use_sim or chooser is not None:
+        raise ValueError("Simulator/rule actions are not reviewed DPO preferences")
+    pairs = _pairs_from_rounds(rounds_path)
+    if include_synthetic:
+        pairs.extend(_pairs_from_strategy(strategy_path))
+        pairs.extend(_synthetic_principle_pairs())
     return pairs
 
 
@@ -197,9 +155,10 @@ def export_dpo_dataset(
     strategy_path: Optional[Path] = None,
     rounds_path: Optional[Path] = None,
     seed: int = 0,
-    use_sim: bool = False,
+    include_synthetic: bool = False,
 ) -> Tuple[int, int]:
-    pairs = build_dpo_pairs(strategy_path=strategy_path, rounds_path=rounds_path, use_sim=use_sim)
+    pairs = build_dpo_pairs(strategy_path=strategy_path, rounds_path=rounds_path,
+                            include_synthetic=include_synthetic)
     rng = random.Random(seed)
     rng.shuffle(pairs)
     n_valid = max(1, int(len(pairs) * 0.1)) if len(pairs) >= 2 else 0
@@ -216,9 +175,11 @@ def main() -> None:
     p.add_argument("--out-dir", type=Path, default=ROOT / "data/finetune/dpo")
     p.add_argument("--strategy", type=Path, default=SCRATCH_DIR / "round_learning/strategy.json")
     p.add_argument("--rounds", type=Path, default=SCRATCH_DIR / "rounds.json")
-    p.add_argument("--use-sim", action="store_true")
+    p.add_argument("--include-synthetic", action="store_true",
+                   help="Experimental rule-derived pairs; exclude from production DPO")
     args = p.parse_args()
-    n_tr, n_va = export_dpo_dataset(args.out_dir, args.strategy, args.rounds, use_sim=args.use_sim)
+    n_tr, n_va = export_dpo_dataset(args.out_dir, args.strategy, args.rounds,
+                                   include_synthetic=args.include_synthetic)
     print(f"Wrote DPO train={n_tr}, valid={n_va} -> {args.out_dir}")
 
 

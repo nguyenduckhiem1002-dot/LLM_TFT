@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 from coach.data_store import atomic_write_json
+from coach.config import load_json
 from coach.schemas import validate_meta_comps, validate_meta_stats
 from coach.vi_en_map import mapper
 
@@ -31,10 +32,39 @@ SYSTEM_KNOWLEDGE = "Bạn là chuyên gia TFT Set 19. Trả lời ngắn gọn, 
 TIER_RANK = {"S": 0, "A": 1, "B": 2, "C": 3}
 
 
+def fetch_snapshot(rank: str = DEFAULT_RANK, expected_set: str = "TFTSet19",
+                   expected_patch: Optional[str] = None) -> Dict[str, Any]:
+    """Fetch all MetaTFT inputs once and reject a cluster change during the fetch."""
+    initial = _get("latest_cluster_id")
+    if initial.get("tft_set") and initial["tft_set"] != expected_set:
+        raise ValueError(f"MetaTFT set mismatch: {initial['tft_set']}")
+    if expected_patch and initial.get("patch") and initial["patch"] != expected_patch:
+        raise ValueError("MetaTFT patch differs from CommunityDragon")
+    cluster = int(initial["cluster_id"])
+    params = {"rank": rank}
+    options = _get("comp_options", params=params)["results"]["options"]
+    builds = _get("comp_builds", params=params)["results"]
+    augs = _get("comp_augment_tiers", params=params)["results"]
+    final = _get("latest_cluster_id")
+    if (int(final["cluster_id"]) != cluster or
+            (final.get("tft_set") and final["tft_set"] != expected_set) or
+            (initial.get("patch") and final.get("patch") and initial["patch"] != final["patch"])):
+        raise ValueError("MetaTFT cluster/set changed while fetching")
+    return {"cluster": cluster, "options": options, "builds": builds, "augs": augs}
+
+
 def _get(path: str, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    r = requests.get(f"{BASE}/{path}", headers=HEADERS, params=params, timeout=30)
-    r.raise_for_status()
-    return r.json()
+    for attempt in range(3):
+        try:
+            response = requests.get(f"{BASE}/{path}", headers=HEADERS, params=params, timeout=30)
+            response.raise_for_status()
+            return response.json()
+        except requests.RequestException as exc:
+            if attempt == 2 or (isinstance(exc, requests.HTTPError) and
+                                exc.response is not None and exc.response.status_code != 429 and exc.response.status_code < 500):
+                raise
+            time.sleep(0.5 * (2 ** attempt))
+    raise AssertionError("unreachable")
 
 
 def _clean(name: str) -> str:
@@ -98,11 +128,10 @@ def _extract_top4_win(row: Dict[str, Any]) -> tuple[Optional[float], Optional[fl
     )
 
 
-def crawl(out_path: Path, max_comps: int = 40, rank: str = DEFAULT_RANK) -> int:
-    cluster = int(_get("latest_cluster_id")["cluster_id"])
-    options = _get("comp_options", params={"rank": rank})["results"]["options"]
-    builds = _get("comp_builds", params={"rank": rank})["results"]
-    augs = _get("comp_augment_tiers", params={"rank": rank})["results"]
+def crawl(out_path: Path, max_comps: int = 40, rank: str = DEFAULT_RANK,
+          snapshot: Optional[Dict[str, Any]] = None) -> int:
+    snapshot = snapshot or fetch_snapshot(rank)
+    cluster, options, builds, augs = (snapshot[k] for k in ("cluster", "options", "builds", "augs"))
 
     comp_rows = _comp_rows(cluster, options)[:max_comps]
 
@@ -205,7 +234,7 @@ def _build_comp_entries(
     builds: Dict[str, Any],
     augs: Optional[Dict[str, Any]] = None,
     max_comps: int = 40,
-    patch: str = "19.2b",
+    patch: str = "unknown",
 ) -> List[Dict[str, Any]]:
     comps: List[Dict[str, Any]] = []
     used_names = set()
@@ -239,7 +268,7 @@ def _build_comp_entries(
         ][:4]
         if not front:
             front = [u for u in units if u != carry][:2]
-        playstyle = f"Lvl {lvl}" if lvl <= 7 else ("Fast 9" if lvl >= 9 else "Fast 8")
+        playstyle = f"Standard {lvl}" if lvl <= 7 else ("Fast 9" if lvl >= 9 else "Fast 8")
         avg = float(row.get("avg") or 4.5)
         tier = "S" if avg <= 4.1 else ("A" if avg <= 4.5 else "B")
         top_trait = traits[0] if traits else "Meta"
@@ -265,6 +294,8 @@ def _build_comp_entries(
             "playstyle": playstyle,
             "units": units,
             "carry": carry,
+            "carry_confidence": "inferred",
+            "front_confidence": "inferred",
             "alt_carries": [u for u in units if u != carry][:3],
             "three_star": [],
             "front": front,
@@ -283,13 +314,15 @@ def _build_comp_entries(
     return comps
 
 
-def crawl_meta_comps(out_path: Path, max_comps: int = 40, rank: str = DEFAULT_RANK) -> int:
+def crawl_meta_comps(out_path: Path, max_comps: int = 40, rank: str = DEFAULT_RANK,
+                     snapshot: Optional[Dict[str, Any]] = None, patch: Optional[str] = None) -> int:
     """Emit MetaTFT comps in data/meta_comps.json schema for the live scorer."""
-    cluster = int(_get("latest_cluster_id")["cluster_id"])
-    options = _get("comp_options", params={"rank": rank})["results"]["options"]
-    builds = _get("comp_builds", params={"rank": rank})["results"]
-    rows = _comp_rows(cluster, options)
-    entries = _build_comp_entries(rows, builds, max_comps=max_comps)
+    snapshot = snapshot or fetch_snapshot(rank)
+    patch = patch or (load_json(ROOT / "data" / "game_data.json", {}) or {}).get("patch")
+    if not patch:
+        raise ValueError("A CommunityDragon patch is required for MetaTFT comps")
+    rows = _comp_rows(snapshot["cluster"], snapshot["options"])
+    entries = _build_comp_entries(rows, snapshot["builds"], max_comps=max_comps, patch=patch)
     comps = [{k: v for k, v in e.items() if k != "_stat"} for e in entries]
     atomic_write_json(out_path, comps, validate=validate_meta_comps, indent=1)
     print(f"Wrote {len(comps)} MetaTFT comps -> {out_path}")
@@ -301,14 +334,13 @@ def crawl_meta_stats(
     max_comps: int = 40,
     rank: str = DEFAULT_RANK,
     set_name: str = "TFTSet19",
+    snapshot: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Crawl MetaTFT comp metrics (AVP, pick_rate, top4/win if available, BiS, augments)."""
-    cluster = int(_get("latest_cluster_id")["cluster_id"])
-    options = _get("comp_options", params={"rank": rank})["results"]["options"]
-    builds = _get("comp_builds", params={"rank": rank})["results"]
-    augs = _get("comp_augment_tiers", params={"rank": rank})["results"]
-    rows = _comp_rows(cluster, options)
-    entries = _build_comp_entries(rows, builds, augs=augs, max_comps=max_comps)
+    snapshot = snapshot or fetch_snapshot(rank, expected_set=set_name)
+    cluster = snapshot["cluster"]
+    rows = _comp_rows(cluster, snapshot["options"])
+    entries = _build_comp_entries(rows, snapshot["builds"], augs=snapshot["augs"], max_comps=max_comps)
 
     total_count = sum(e["_stat"]["count"] for e in entries) or 1
     comps_stats: Dict[str, Any] = {}
@@ -351,20 +383,25 @@ def main() -> None:
     parser.add_argument("--staging", type=Path, default=None, help="Write outputs into a staging directory only.")
     parser.add_argument("--rank", type=str, default=DEFAULT_RANK)
     parser.add_argument("--max-comps", type=int, default=40)
+    parser.add_argument("--patch", default=None, help="Patch from the same CommunityDragon snapshot")
     args = parser.parse_args()
+    patch = args.patch or (load_json(ROOT / "data" / "game_data.json", {}) or {}).get("patch")
+    if args.meta_out and not patch:
+        parser.error("--patch or an existing data/game_data.json is required for comps")
+    snapshot = fetch_snapshot(args.rank)
 
     if args.staging is not None:
         args.staging.mkdir(parents=True, exist_ok=True)
-        crawl(args.staging / "metatft.jsonl", max_comps=args.max_comps, rank=args.rank)
-        crawl_meta_comps(args.staging / "meta_comps_metatft.json", max_comps=args.max_comps, rank=args.rank)
-        crawl_meta_stats(args.staging / "meta_stats.json", max_comps=args.max_comps, rank=args.rank)
+        crawl(args.staging / "metatft.jsonl", max_comps=args.max_comps, snapshot=snapshot)
+        crawl_meta_comps(args.staging / "meta_comps_metatft.json", max_comps=args.max_comps, snapshot=snapshot, patch=patch)
+        crawl_meta_stats(args.staging / "meta_stats.json", max_comps=args.max_comps, snapshot=snapshot)
         return
 
-    crawl(args.out, max_comps=args.max_comps, rank=args.rank)
+    crawl(args.out, max_comps=args.max_comps, snapshot=snapshot)
     if args.meta_out:
-        crawl_meta_comps(args.meta_out, max_comps=args.max_comps, rank=args.rank)
+        crawl_meta_comps(args.meta_out, max_comps=args.max_comps, snapshot=snapshot, patch=patch)
     if args.stats_out:
-        crawl_meta_stats(args.stats_out, max_comps=args.max_comps, rank=args.rank)
+        crawl_meta_stats(args.stats_out, max_comps=args.max_comps, snapshot=snapshot)
 
 
 if __name__ == "__main__":

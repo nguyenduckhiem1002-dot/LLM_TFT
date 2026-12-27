@@ -37,6 +37,7 @@ from coach.decision_engine import (
     shop_marks,
 )
 from coach.game_tracker import GameTracker
+from coach.joint_planner import candidate_plans
 from coach.item_advisor import champion_bis_list, load_champion_bis, recommend_item_holder_instant, recommend_items
 from coach.llm_client import (
     SYSTEM_DECISION,
@@ -387,7 +388,9 @@ def _autoplay_step(ocr_json: Dict[str, Any], extras: Dict[str, Any]) -> Optional
 
 def _build_response_extras(state: GameState, top_comps: List[Dict[str, Any]]) -> Dict[str, Any]:
     shop_names = [s.name for s in state.shop]
-    item_advice = recommend_items(_live_resources(state)[0], top_comps, anvil_items=state.anvil_items)
+    held_items = _live_resources(state)[0]
+    item_advice = recommend_items(held_items, top_comps, anvil_items=state.anvil_items)
+    joint_plans = candidate_plans(state, top_comps, held_items)
     target_comp_obj = _pick_target_comp(state, top_comps)
     econ = econ_decision(state, target_comp_obj)
     roster = Counter(SESSION.tracker.owned) | Counter(SESSION.autoplay.observed_units())
@@ -411,6 +414,7 @@ def _build_response_extras(state: GameState, top_comps: List[Dict[str, Any]]) ->
         "shop_fits": compute_shop_fits(shop_names, top_comps),
         "lineup": stage_lineup(state, target_comp_obj, roster),
         "item_advice": item_advice,
+        "joint_plans": joint_plans,
         "econ": econ,
         "shop_marks": marks,
         "pool_plan": p_plan,
@@ -499,6 +503,7 @@ def load_demo_state() -> Dict[str, Any]:
     SESSION.last_advice = build_engine_advice(
         SESSION.state, top_comps, SESSION.tracker, extras.get("item_advice"),
         scout_counts=SCOUT.counts(SESSION.state.stage),
+        joint_plans=extras.get("joint_plans"),
     )
     return {
         "state": SESSION.state.model_dump(),
@@ -523,6 +528,7 @@ def buy_unit(req: BuyUnitRequest) -> Dict[str, Any]:
     SESSION.last_advice = build_engine_advice(
         SESSION.state, top_comps, SESSION.tracker, extras.get("item_advice"),
         scout_counts=SCOUT.counts(SESSION.state.stage),
+        joint_plans=extras.get("joint_plans"),
     )
     return {
         "state": SESSION.state.model_dump(),
@@ -798,6 +804,7 @@ def scan_window(req: ScanRequest) -> Dict[str, Any]:
                 SESSION.last_advice = build_engine_advice(
                     SESSION.state, top_comps, SESSION.tracker, extras.get("item_advice"),
                     scout_counts=SCOUT.counts(SESSION.state.stage),
+                    joint_plans=extras.get("joint_plans"),
                 )
                 if not SESSION.autoplay.enabled:
                     _log_round_sample(SESSION.state, SESSION.last_advice)
@@ -852,6 +859,7 @@ def scan_window(req: ScanRequest) -> Dict[str, Any]:
             advice = build_engine_advice(
                 SESSION.state, top_comps, SESSION.tracker, extras.get("item_advice"),
                 scout_counts=SCOUT.counts(SESSION.state.stage),
+                joint_plans=extras.get("joint_plans"),
             )
             SESSION.last_advice = advice
             if not SESSION.autoplay.enabled:
@@ -893,6 +901,7 @@ def api_advise(req: AdviseRequest) -> Dict[str, Any]:
         advice = build_engine_advice(
             SESSION.state, top_comps, SESSION.tracker, extras.get("item_advice"),
             scout_counts=SCOUT.counts(SESSION.state.stage),
+            joint_plans=extras.get("joint_plans"),
         )
     SESSION.last_advice = advice
     return {
@@ -945,6 +954,7 @@ def api_owned(req: OwnedRequest) -> Dict[str, Any]:
     SESSION.last_advice = build_engine_advice(
         SESSION.state, top_comps, SESSION.tracker, extras.get("item_advice"),
         scout_counts=SCOUT.counts(SESSION.state.stage),
+        joint_plans=extras.get("joint_plans"),
     )
     return {
         "state": SESSION.state.model_dump(),

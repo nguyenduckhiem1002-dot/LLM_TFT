@@ -12,7 +12,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from coach import server
-from coach.decision_engine import econ_decision, shop_marks
+from coach.decision_engine import econ_decision, shop_marks, legal_econ_actions, plan_type
 from coach.game_tracker import GameTracker
 from coach.meta_scorer import score_comps
 from coach.parser import GameState, ShopSlot
@@ -321,3 +321,18 @@ class TestOverlayEndpoint(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestMacroActionMask(unittest.TestCase):
+    def test_mask_uncertain_resources_and_meta_level(self):
+        shop = [ShopSlot(name="Ashe", cost=2)]
+        state = GameState(stage="4-2", gold=30, level=7, shop=shop)
+        self.assertEqual(legal_econ_actions(state), ("save", "level", "roll"))
+        self.assertEqual(legal_econ_actions(state.model_copy(update={"shop_fresh": False})),
+                         ("save", "level"))
+        self.assertEqual(legal_econ_actions(state.model_copy(update={"gold_fresh": False})),
+                         ("save",))
+        self.assertEqual(legal_econ_actions(state.model_copy(update={"ocr_confidence": "low"})),
+                         ("save",))
+        self.assertEqual(plan_type({"fit_level": "strong", "playstyle": "Standard 7"})[0],
+                         "standard")

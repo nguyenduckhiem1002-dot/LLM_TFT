@@ -1898,7 +1898,10 @@ class AutoPlayer:
                         )
                         for u in comp0.get("units", [])
                     ]
-                    opp_threats = [(prob, threats_from_comp(None)) for _, prob in (extras.get("next_opponents") or [])]
+                    known_comps = extras.get("opponent_comps") or {}
+                    opp_threats = [(prob, threats_from_comp(known_comps[name]))
+                                   for name, prob in (extras.get("next_opponents") or [])
+                                   if name in known_comps]
                     intent = choose_intent(opp_threats, comp0)
                     cells_override = solve_cells(unit_specs, intent, opp_threats, init_cells=comp0.get("cells"))
                 formation = planned_hexes(comp0, targets, cells_override=cells_override)

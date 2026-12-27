@@ -13,20 +13,32 @@ from coach.vi_en_map import strip_accents
 
 
 def load_meta_comps() -> List[Dict[str, Any]]:
-    raw_comps = load_cached(META_COMPS_PATH, []) or []
-    comps = [
-        {**c, "core_items": dict(c.get("core_items") or {})}
-        for c in raw_comps if isinstance(c, dict)
-    ]
-    extra_path = META_COMPS_PATH.parent / "meta_comps_metatft.json"
-    extra = load_cached(extra_path, []) or []
-    seen = {c.get("name") for c in comps}
+    root = META_COMPS_PATH.parent
+    current_patch = (load_cached(root / "meta_version.json", {}) or {}).get("patch")
+    extra = load_cached(root / "meta_comps_metatft.json", []) or []
+    fresh = {c["name"]: c for c in extra if isinstance(c, dict) and c.get("name")
+             and current_patch and c.get("patch") == current_patch}
+    curated = load_cached(META_COMPS_PATH, []) or []
+    comps = []
+    seen = set()
+    for c in curated:
+        if not isinstance(c, dict):
+            continue
+        name = c.get("name")
+        if name in seen:
+            continue
+        # A curated comp from a previous patch must not hide fresh crawler data.
+        selected = fresh.get(name, c) if current_patch and c.get("patch") != current_patch else c
+        comps.append({**selected, "core_items": dict(selected.get("core_items") or {})})
+        seen.add(name)
     for c in extra:
-        if isinstance(c, dict) and c.get("name") not in seen:
+        if isinstance(c, dict) and c.get("name") not in seen and (
+                not current_patch or c.get("patch") == current_patch):
             comps.append({**c, "core_items": dict(c.get("core_items") or {})})
             seen.add(c.get("name"))
-    ranked = load_cached(META_COMPS_PATH.parent / "meta_items.json", {}) or {}
-    if ranked.get("set") == "TFTSet19":
+    ranked = load_cached(root / "meta_items.json", {}) or {}
+    curated_patch = next((c.get("patch") for c in curated if isinstance(c, dict) and c.get("patch")), None)
+    if ranked.get("set") == "TFTSet19" and (not current_patch or current_patch == curated_patch):
         for comp in comps:
             builds = ranked.get("teams", {}).get(comp["name"], {}).get("builds", {})
             for name, stats in builds.items():

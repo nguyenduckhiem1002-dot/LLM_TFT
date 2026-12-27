@@ -109,6 +109,15 @@ def gate(old: Dict[str, Any], new: Dict[str, Any]) -> Tuple[bool, List[str]]:
         if old["carry_match"] is not None and new["carry_match"] is not None:
             if float(new["carry_match"]) < float(old["carry_match"]) - 1e-9:
                 reasons.append(f"carry_match regressed: {new['carry_match']} < {old['carry_match']}")
+    if "hard_cases" in old:
+        if "hard_cases" not in new:
+            reasons.append("hard_cases missing from candidate")
+        else:
+            for key in ("json_valid_rate", "economy_bacc", "items_f1", "carry_match"):
+                baseline = old["hard_cases"].get(key)
+                current = new["hard_cases"].get(key)
+                if baseline is not None and (current is None or float(current) < float(baseline) - 1e-9):
+                    reasons.append(f"hard_cases.{key} regressed: {current!r} < {baseline!r}")
     if "ms_per_decision" in old and "ms_per_decision" in new:
         if (
             isinstance(old["ms_per_decision"], (int, float))

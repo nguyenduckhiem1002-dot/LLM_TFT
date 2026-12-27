@@ -137,18 +137,34 @@ def dedupe_and_split(
             continue
         seen.add(key)
         unique.append(rec)
-    random.Random(seed).shuffle(unique)
-    n = len(unique)
+    groups: Dict[str, List[Dict[str, Any]]] = {}
+    for row in unique:
+        groups.setdefault(split_group_key(row), []).append(row)
+    keys = list(groups)
+    random.Random(seed).shuffle(keys)
+    n = len(keys)
     if n < 3:
-        raise ValueError("Need at least three distinct prompts")
+        raise ValueError("Need at least three distinct game/prompt groups")
     n_test = max(1, int(n * 0.1))
     n_val = max(1, int(n * 0.1))
-    n_train = n - n_test - n_val
-    return unique[:n_train], unique[n_train:n_train + n_val], unique[n_train + n_val:]
+    buckets = (keys[:n - n_test - n_val], keys[n - n_test - n_val:n - n_test], keys[n - n_test:])
+    return (
+        [row for key in buckets[0] for row in groups[key]],
+        [row for key in buckets[1] for row in groups[key]],
+        [row for key in buckets[2] for row in groups[key]],
+    )
 
 
 def prompt_key(record):
     return _user_content(record).strip().replace("Trên sân:", "Trên sàn:")
+
+
+def split_group_key(record):
+    """Keep different decisions from a single observed game in the same split."""
+    game_id = record.get("game_id") or record.get("match_id") or record.get("group_id")
+    if game_id is not None:
+        return f"game:{record.get('patch', '')}:{game_id}"
+    return f"prompt:{prompt_key(record)}"
 
 
 def fixed_split(records, directory, initialize=dedupe_and_split):
@@ -166,8 +182,10 @@ def fixed_split(records, directory, initialize=dedupe_and_split):
     if manifest.exists() and manifest.read_text() != digest:
         raise ValueError("Holdout changed")
     seen = set()
+    reserved_groups = set()
     parts = []
     for path in paths:
+        part_groups = set()
         rows = [json.loads(line) for line in path.read_text().splitlines()]
         if not rows:
             raise ValueError("Empty holdout")
@@ -175,11 +193,16 @@ def fixed_split(records, directory, initialize=dedupe_and_split):
             if not validate_record(row) or prompt_key(row) in seen:
                 raise ValueError("Invalid or overlapping holdout")
             seen.add(prompt_key(row))
+            group = split_group_key(row)
+            if group in reserved_groups:
+                raise ValueError("Overlapping holdout game/prompt group")
+            part_groups.add(group)
+        reserved_groups.update(part_groups)
         parts.append(rows)
     train = {}
     for row in records:
         key = prompt_key(row)
-        if key not in seen:
+        if key not in seen and split_group_key(row) not in reserved_groups:
             train[key] = row
     if not train:
         raise ValueError("Empty training split")

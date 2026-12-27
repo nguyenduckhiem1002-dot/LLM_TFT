@@ -223,6 +223,10 @@ class TestMetaScorerAndGrounding(unittest.TestCase):
         self.assertEqual(clean["out"], [])
         self.assertTrue(any("4 vàng" in n for n in notes))
 
+        uncertain = st.model_copy(update={"gold": 30, "gold_fresh": False})
+        masked, _, _ = sanitize_round_plan({"action": "roll"}, uncertain)
+        self.assertEqual(masked["action"], "save")
+
     def test_llm_error_falls_back_deterministically(self) -> None:
         st = GameState(
             stage="3-2",

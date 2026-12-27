@@ -3,6 +3,7 @@ from collections import deque
 import json
 import os
 from coach.round_learning import atomic
+from coach.config import DATA_DIR, load_json
 from coach.field_sample import record as record_field
 from pathlib import Path
 import re
@@ -63,7 +64,9 @@ class RoundHistory:
                     return
                 game = None
             if not game or (not placement and stage<game["rounds"][-1]["stage"] and stage.startswith(("1-","2-"))):
+                meta_version = load_json(DATA_DIR / "meta_version.json", {}) or {}
                 game = {"start":now,"rounds":[], "assisted":not stage.startswith("1-"),
+                        "patch": str(meta_version.get("patch") or "unknown"),
                         "version":"/".join(Path(os.getenv("TFT_SERVING_ADAPTER","gguf")).parts[-2:])}
                 self.games = self.games[-19:] + [game]
                 self.previous = []
